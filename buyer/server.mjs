@@ -16,6 +16,8 @@ const PUBLIC_FILES = new Set([
   "/agent-mcp.json",
   "/.well-known/nsdeploy.json",
   "/.well-known/nsdeploy-agent.json",
+  // The shop visitor, a second network under /shop/.
+  "/shop/agent-manifest.json", "/shop/shop_visit.network.json", "/shop/links.json", "/shop/agent-mcp.json",
 ]);
 
 startSite({

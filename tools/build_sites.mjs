@@ -51,6 +51,11 @@ for (const { folder, network } of SITES) {
   // Each page's guide links to the other site.
   await writeFile(path.join(site, "demo-links.json"), JSON.stringify({ store: storeOrigin, buyer: buyerOrigin }) + "\n");
 }
+// The shop visitor is a third network, served from the buyer site's /shop/ folder.
+execFileSync(process.execPath, [
+  path.join(VENDOR, "scripts", "build_network.mjs"), path.join(ROOT, "buyer", "shop", "shop_visit.hocon"),
+  "--manifest", path.join(ROOT, "buyer", "shop", "agent-manifest.json"), "--runtime", path.join(ROOT, "buyer", "runtime"),
+], { stdio: "inherit" });
 const replayCopy = path.join(ROOT, "store", "agentcosign");
 await rm(replayCopy, { recursive: true, force: true });
 for (const file of ["receipt.js", "judge.js", "replay-view.js", "replay.css", "skin.css", "fonts.css", "fonts"]) {

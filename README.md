@@ -61,6 +61,23 @@ displays, under 150 dollars. Let me review the order before you place it."
 Between the two runs, the only change is one product field in the Shopify admin. The recorded
 runs are in `buyer/runs/`, for Claude Sonnet 5.5 and DeepSeek V4.1 Flash.
 
+## Send the agent to a real shop
+
+[The shop visitor](https://agentcosign-buyer.first-call.workers.dev/shop/) takes any shop's
+address and a shopper's need. Its agent visits the shop and the page shows the owner every
+question it asked, every answer the shop gave, and what the shop could not tell it, in the
+shop's own words.
+
+It works with any shop that publishes a profile for buying agents at `/.well-known/ucp`
+(the Universal Commerce Protocol), which Shopify shops do. The browser calls the shop's own
+MCP endpoint; nothing passes through this site's server. The visit only looks:
+`buyer/agentcosign/ucp.js` refuses carts, checkouts and orders before anything is sent, and a
+visit makes at most 14 calls to a shop, one at a time. What counts as "could not tell" is
+the agent's reading of the shop's answer, shown beside that answer so the owner can judge it.
+
+The network is `buyer/shop/shop_visit.hocon`: a shopper agent and a clerk that asks the shop
+one question at a time. Its actions are in `buyer/shop/site-actions.js`.
+
 ## Add the record to your own agent site
 
 One line, on any page that runs the nsdeploy browser runtime:
@@ -222,7 +239,7 @@ checks it against the conversation.
 - `server/`: the HTTP server both sites share and the model relay.
 - `vendor/agentify-website/`: the reference runtime and build tools, unchanged, from
   [cognizant-ai-labs/agentic-web](https://github.com/cognizant-ai-labs/agentic-web) at commit
-  `63a956cf`.
+  `6d14439`.
 - `tools/`, `check/`: build, Shopify setup and the checks above.
 - `deploy/`: scripts to host both sites on one small Linux host behind Caddy. See its
   `README.md`.

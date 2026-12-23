@@ -10,3 +10,16 @@
   Access-Control-Allow-Origin: *
 /agentcosign/*
   Access-Control-Allow-Origin: *
+/.well-known/ucp-agent.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+/shop/agent-manifest.json
+  Access-Control-Allow-Origin: *
+/shop/shop_visit.network.json
+  Access-Control-Allow-Origin: *
+/shop/links.json
+  Access-Control-Allow-Origin: *
+/shop/agent-mcp.json
+  Access-Control-Allow-Origin: *
+/shop/.well-known/*
+  Access-Control-Allow-Origin: *

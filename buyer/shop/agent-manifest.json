@@ -1,0 +1,54 @@
+{
+  "brand": "Shop Visitor",
+  "networks": [
+    {
+      "name": "shop_visit",
+      "front_man": "shop_visitor",
+      "hocon": "./shop_visit.network.json",
+      "description": "Send a buying agent to any shop that publishes a UCP profile, and see what it could and could not find out there.",
+      "tags": ["agentified-website"],
+      "sample_queries": [
+        "Visit example-shop.com for a gift under 50 dollars that can reach Canada within a week."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls no partner agent sites. It reads shops through the UCP endpoint each shop publishes."
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["open_shop", "search_shop", "get_shop_product", "ask_shop", "note_gap"]
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "shop_visit",
+    "front_man": "shop_visitor",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": { "primary": "#1a1a1a" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [{ "network": "shop_visit", "front_man": "shop_visitor", "aliases": ["shop_visit"], "url": "shop_visit" }],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  }
+}

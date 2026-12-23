@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Send an agent to your shop</title>
+    <meta name="description" content="Send a buying agent to any shop that publishes a UCP profile, and see what it could and could not find out there.">
+    <link rel="stylesheet" href="../agentcosign/replay.css">
+    <link rel="stylesheet" href="../assistant.css">
+    <link rel="stylesheet" href="../buyer.css">
+    <link rel="stylesheet" href="shop.css">
+    <script type="module" src="shop.js"></script>
+  </head>
+  <body class="acs">
+    <div class="demo-note"><div>
+      <span>AgentCosign. The agent on this page only looks: it cannot add to a cart, check out or order.</span>
+      <a href="https://github.com/deciq-com/agentcosign-open-agentic-web">Source</a>
+    </div></div>
+
+    <div class="page">
+      <header class="page-head">
+        <div>
+          <p class="masthead"><span class="mark agent">A</span><span class="wordmark">AgentCosign</span></p>
+          <h1>Send a buying agent to your shop</h1>
+          <p class="meta">Buying agents already call your shop. This one visits it for a shopper and shows you every question it asked, every answer your shop gave, and what your shop could not tell it.</p>
+        </div>
+        <p class="head-links">
+          <a href="../">The two-site demo</a>
+          <a href="https://github.com/deciq-com/agentcosign-open-agentic-web/tree/main/buyer/agentcosign#readme">Add the record to your site</a>
+        </p>
+      </header>
+      <main>
+        <form id="send" class="card lead">
+          <div class="fields">
+            <label>Shop address
+              <input id="shop" name="shop" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="your-shop.com" required>
+            </label>
+            <label>What the shopper wants
+              <input id="need" name="need" type="text" autocomplete="off" required value="A gift under 50 dollars that can reach Canada within a week, and can be returned.">
+            </label>
+          </div>
+          <div class="send-row">
+            <button class="primary" type="submit" id="send-button" disabled>Send the agent</button>
+            <p id="send-status" class="muted" role="status">Connecting the agent…</p>
+          </div>
+          <p class="muted fine">Works with any shop that publishes a profile for buying agents at <code>/.well-known/ucp</code>, which Shopify shops do. Your browser calls the shop's own endpoint; the questions and answers stay on this page.</p>
+        </form>
+
+        <section id="report" class="card flush" aria-labelledby="report-heading" hidden>
+          <div class="card-head">
+            <h2 id="report-heading">What the agent found at <span id="report-shop"></span></h2>
+            <span id="report-state" class="pill neutral bare"></span>
+          </div>
+          <p class="group-head">What your shop could not tell it</p>
+          <div id="gaps" class="rows"></div>
+          <p class="group-head">What it asked</p>
+          <div id="calls" class="rows"></div>
+        </section>
+
+        <section id="assistant" class="card assistant" aria-labelledby="assistant-heading">
+          <div class="card-head">
+            <h2 id="assistant-heading">The agent</h2>
+          </div>
+          <p id="assistant-status" class="muted" role="status"></p>
+          <div id="agent-app">
+            <div data-ns-slot="header"></div>
+            <div class="assistant-panels">
+              <div data-ns-slot="chat"></div>
+              <div data-ns-slot="agents"></div>
+            </div>
+            <div data-ns-slot="settings"></div>
+          </div>
+        </section>
+
+        <section id="run-section" aria-labelledby="run-heading" hidden>
+          <h2 id="run-heading" class="section-title">The full record</h2>
+          <div id="run-view"></div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

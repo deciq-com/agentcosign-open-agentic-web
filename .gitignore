@@ -26,3 +26,9 @@ __pycache__/
 # Wrangler, the Cloudflare tool
 .wrangler/
 .dev.vars
+/buyer/shop/shop_visit.network.json
+/buyer/shop/agent-mcp.json
+/buyer/shop/bridge/
+/buyer/shop/.well-known/
+/store/bridge/
+/buyer/bridge/
