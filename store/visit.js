@@ -11,5 +11,12 @@ try {
   root.hidden = false;
   empty.hidden = true;
 } catch {
-  empty.textContent = "The store has no shared run with this link.";
+  empty.textContent = "The store has no shared visit with this link.";
 }
+
+// The way on to the buyer site, whose address the build writes.
+fetch("demo-links.json").then((response) => response.ok ? response.json() : Promise.reject()).then((links) => {
+  const link = document.querySelector("#try-it");
+  link.href = `${links.buyer}/`;
+  link.hidden = false;
+}).catch(() => {});

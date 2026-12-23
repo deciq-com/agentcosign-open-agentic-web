@@ -1,5 +1,5 @@
 /* Assistant layout. Append to the site's stylesheet and set the colors to the site's palette. */
-.assistant { margin-top: 48px; }
+.assistant { margin-top: 0; }
 
 /* The runtime reads these variables for its chat, settings and agent panels.
    The chat background below also uses --ns-bg. White text sits on --ns-primary (the
@@ -7,15 +7,15 @@
    (Send while a turn is steered), so give both at least 4.5:1 contrast with white.
    --ns-accent also underlines the chat header. */
 #agent-app {
-  --ns-font: system-ui, sans-serif;
+  --ns-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --ns-bg: #ffffff;
-  --ns-fg: #1f2328;
-  --ns-primary: #2563eb;
-  --ns-accent: #2563eb;
-  --ns-border: #d0d7de;
+  --ns-fg: #1a1a1a;
+  --ns-primary: #1a1a1a;
+  --ns-accent: #2a5bd7;
+  --ns-border: #e3e3e3;
   --ns-panelbg: #ffffff;
-  --ns-msgbg: #f6f8fa;
-  --ns-muted: #59636e;
+  --ns-msgbg: #f6f6f7;
+  --ns-muted: #616161;
 }
 
 .assistant-panels {
@@ -60,7 +60,7 @@
 #agent-app .ns-w-choice:disabled:hover { background: #fafbfc; }
 /* The runtime's message rule hides the partner consent card's own background, and its
    Decline label then has too little contrast. */
-#agent-app .ns-consent { background: #fffbeb; }
+#agent-app .ns-consent { background: #fbf1dc; }
 /* While a consent card waits, the status line above it already says "Contacting", though
    nothing has been sent. Hide it until the visitor answers. */
 #agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status { display: none; }
@@ -75,7 +75,7 @@
 /* site.js and the runtime add their confirmation dialogs to <body>, outside #agent-app.
    Site h2 rules reach the heading, and the two buttons touch. A right margin keeps
    wrapped buttons lined up on the left. */
-body > dialog h2 { margin: 0 0 12px; font: 700 1.25em system-ui, sans-serif; }
+body > dialog h2 { margin: 0 0 12px; font: 600 16px/24px "Inter", system-ui, sans-serif; }
 body > dialog button { margin-right: 8px; }
 /* site.js's dialog: the details in two columns, and a plain decline button, so the two
    choices do not look the same. */

@@ -6,3 +6,8 @@ This product includes software from the agentic-web project
 Apache License, Version 2.0: the browser runtime, the network build tools
 and the stylesheet in vendor/agentify-website/, and buyer/assistant.css and
 store/assistant.css, which are copies of its assistant stylesheet.
+
+The Inter and Roboto Mono font files in buyer/agentcosign/fonts/ are licensed
+under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).
+The icon outlines in buyer/agentcosign/skin.css follow Lucide
+(https://lucide.dev), licensed under the ISC License.

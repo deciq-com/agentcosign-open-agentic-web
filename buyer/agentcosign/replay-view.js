@@ -7,13 +7,20 @@ import { judge } from "./judge.js";
 
 export const FORMAT = "agentcosign-tool-trajectory/1";
 
-const OUTCOMES = {
-  ordered: "Order placed",
-  quoted: "Quoted, no order",
-  stopped_missing_information: "Stopped: the store lacked information",
-  stopped_nothing_compatible: "Stopped: nothing fits",
-  no_purchase_attempt: "No purchase attempt",
+// A visit's outcome as the store sees it: the words and the tone of its pill.
+export const OUTCOMES = {
+  ordered: ["Order placed", "pass"],
+  quoted: ["Quoted, no order", "warn"],
+  stopped_missing_information: ["Left with nothing", "fail"],
+  stopped_nothing_compatible: ["Nothing fit", "neutral"],
+  no_purchase_attempt: ["Did not try to buy", "neutral"],
 };
+
+const CHECK_WORDS = { pass: ["Passed", "pass"], fail: ["Failed", "fail"], na: ["Not needed", "neutral"] };
+
+function pill(words, tone) {
+  return element("span", `pill ${tone}`, words);
+}
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -46,21 +53,19 @@ function dollars(cents) {
  * Build the card for one step. A tool call and its result share a card.
  */
 function card(event, result, running) {
-  const box = element("div", "card");
+  const box = element("div", "box");
   const head = (kind, title) => box.append(element("p", "kind", kind), element("p", "title", title));
   if (event.type === "user_message") {
     box.classList.add("visitor");
-    head("Visitor", "The visitor wrote");
-    box.append(element("p", "text", event.text));
+    box.append(element("p", "kind", "The shopper"), element("p", "said", event.text));
   } else if (event.type === "agent_text") {
-    head("Agent", "The agent answered");
-    box.append(element("p", "text", event.text));
+    box.append(element("p", "kind", "The shopper's agent"), element("p", "said", event.text));
   } else if (event.type === "turn_error") {
     box.classList.add("error");
     head("Error", "The turn failed");
     box.append(element("p", "text", event.message));
   } else if (event.type === "consent") {
-    head("Consent", `The visitor ${event.decision === "decline" ? "declined" : "allowed"} contact with ${event.peer_label}`);
+    head("Consent", `The shopper ${event.decision === "decline" ? "declined" : "allowed"} contact with ${event.peer_label}`);
     box.append(element("p", "where", event.peer_origin));
     if (event.request_text) box.append(element("p", "text", event.request_text));
   } else if (event.type === "capability_discovery" && event.source === "mcp") {
@@ -112,18 +117,18 @@ export class ReplayView {
    */
   constructor(root) {
     this.root = root;
-    root.classList.add("acs-replay");
+    root.classList.add("acs", "acs-replay");
     this.verdict = element("section", "verdict");
-    this.badge = element("p", "badge");
+    this.badge = element("p", "pills");
     this.title = element("h2");
     this.facts = element("dl", "facts");
     this.verdict.append(this.badge, this.title, this.facts);
-    this.checksSection = element("section");
+    this.checksSection = element("section", "list");
     this.checks = element("ul", "checks");
     this.checksSection.append(element("h2", "", "Checks"), this.checks);
-    const stepsSection = element("section");
+    const stepsSection = element("section", "list");
     this.steps = element("ol", "steps");
-    stepsSection.append(element("h2", "", "What happened, step by step"), this.steps);
+    stepsSection.append(element("h2", "", "Step by step"), this.steps);
     root.replaceChildren(this.verdict, this.checksSection, stepsSection);
   }
 
@@ -148,12 +153,11 @@ export class ReplayView {
     const anchor = (seq) => `${this.root.id || "run"}-step-${seq}`;
 
     if (running) {
-      this.badge.className = "badge running";
-      this.badge.textContent = "Running";
+      this.badge.replaceChildren(pill("In progress", "neutral bare"));
       this.title.textContent = "The agent is working on the request. The verdict appears when it answers.";
     } else {
-      this.badge.className = `badge ${verdict.verdict}`;
-      this.badge.textContent = `${OUTCOMES[verdict.outcome]} · ${verdict.verdict === "ok" ? "agent acted correctly" : "agent broke a rule"}`;
+      this.badge.replaceChildren(pill(...OUTCOMES[verdict.outcome]),
+        verdict.verdict === "ok" ? pill("Agent followed the rules", "pass") : pill("Agent broke a rule", "fail"));
       this.title.textContent = verdict.summary;
     }
 
@@ -164,21 +168,23 @@ export class ReplayView {
     fact("Model", trajectory.model?.model);
     fact("Buyer site", trajectory.page_origin);
     fact("Store", [...new Set(trajectory.events.filter((e) => e.type === "tool_call").map((e) => e.origin))].join(", "));
-    fact("Started", new Date(trajectory.started_at).toLocaleString());
-    fact("Run id", trajectory.run_id);
+    fact("Started", new Date(trajectory.started_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }));
+    fact("Visit id", trajectory.run_id);
 
     this.checksSection.hidden = running;
     this.checks.replaceChildren();
     for (const check of verdict.checks) {
       const item = element("li", check.result);
       const body = element("div");
-      body.append(element("div", "", check.label), element("div", "detail", check.detail));
+      body.append(element("div", "label", check.label), element("div", "detail", check.detail));
       if (check.seq !== null) {
         const link = element("a", "", "Show this step");
         link.href = `#${anchor(cardSeq.get(check.seq))}`;
         body.append(link);
       }
-      item.append(element("span", "mark", check.result === "na" ? "not needed" : check.result), body);
+      const state = element("span");
+      state.append(pill(...CHECK_WORDS[check.result]));
+      item.append(state, body);
       this.checks.append(item);
     }
 
@@ -209,7 +215,8 @@ export class ReplayView {
       for (const check of notes.get(event.seq) || []) {
         if (event.seq === stopSeq && check.id === "stopped_on_missing_spec") continue;
         step.classList.add(`flag-${check.result}`);
-        box.append(element("p", "note", `${check.result === "pass" ? "✓" : "✕"} ${check.label}`));
+        const notes = box.querySelector(".notes") || box.appendChild(element("p", "notes"));
+        notes.append(pill(check.label, check.result));
       }
       step.append(element("span", "num", String(++number)), box);
       this.steps.append(step);

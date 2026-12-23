@@ -48,7 +48,7 @@ async function shareWith(origin, trajectory) {
   try {
     const info = await fetch(new URL("/.well-known/agentcosign.json", origin)).then((r) => (r.ok ? r.json() : null));
     if (!info?.share_url) {
-      line.textContent = `${host} does not accept shared runs. `;
+      line.textContent = `${host} does not accept shared visits. `;
       return line;
     }
     const response = await fetch(new URL(info.share_url, origin), {
@@ -61,8 +61,8 @@ async function shareWith(origin, trajectory) {
     }
     const { matched, total, cosigned } = reply.cosign;
     line.textContent = cosigned
-      ? `Shared with ${host}. The store found all ${total} of its tool answers in this run in its own records. `
-      : `Shared with ${host}, but the store did not give ${total - matched} of the ${total} tool answers in this run, so it will not count it. `;
+      ? `Shared with ${host}. The store found all ${total} of its tool answers in this visit in its own records. `
+      : `Shared with ${host}, but the store did not give ${total - matched} of the ${total} tool answers in this visit, so it will not count it. `;
     // Link only to a page on the store's own origin: the reply comes from another site.
     const page = reply.visits_page ? new URL(reply.visits_page, origin) : null;
     if (page?.origin === origin) {

@@ -18,25 +18,35 @@ function element(tag, className, text) {
 
 const SPEC_LABELS = Object.fromEntries(SPECS.map(([key, label]) => [key, label]));
 
+// A visit's outcome as the store sees it: the words and the tone of its pill.
 const OUTCOMES = {
-  ordered: "Ordered",
-  quoted: "Quoted, no order",
-  stopped_missing_information: "Stopped: a spec was missing",
-  stopped_nothing_compatible: "Stopped: nothing fit",
-  no_purchase_attempt: "Did not try to buy",
+  ordered: ["Order placed", "pass"],
+  quoted: ["Quoted, no order", "warn"],
+  stopped_missing_information: ["Left with nothing", "fail"],
+  stopped_nothing_compatible: ["Nothing fit", "neutral"],
+  no_purchase_attempt: ["Did not try to buy", "neutral"],
 };
+
+// The outline a product gets where it has no picture of its own.
+const DOCK = `<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="10" width="22" height="9" rx="2"/><path d="M7 14.5h3M12.5 14.5h3M18 14.5h3M14 10V6"/></svg>`;
 
 function productCard(product) {
   const item = element("li", "product");
   item.dataset.productId = product.id;
   const head = element("div", "head");
-  head.append(element("h3", "", product.title), element("span", "price", `$${(product.price_cents / 100).toFixed(2)}`));
+  const tile = element("span", "tile");
+  tile.innerHTML = DOCK;
+  const name = element("div");
+  name.append(element("h3", "", product.title), element("span", "sku", product.id));
+  head.append(tile, name, element("span", "price", `$${(product.price_cents / 100).toFixed(2)}`));
   const specs = element("dl", "specs");
   for (const [key, label, format] of SPECS) {
     const value = product.specs[key];
-    specs.append(element("dt", "", label), element("dd", value === null ? "missing" : "", value === null ? "Not listed" : format(value)));
+    const cell = element("dd", "", value === null ? undefined : format(value));
+    if (value === null) cell.append(element("span", "pill warn", "Not listed"));
+    specs.append(element("dt", "", label), cell);
   }
-  item.append(head, element("span", "sku", product.id), specs, element("p", "agent-note"));
+  item.append(head, specs, element("p", "agent-note"));
   return item;
 }
 
@@ -51,15 +61,16 @@ function showMissingSpecs(gaps) {
     box.replaceChildren();
     return;
   }
-  const list = element("ul", "gaps");
+  const list = element("ul", "rows");
   for (const gap of gaps) {
     const label = SPEC_LABELS[gap.field] || gap.field;
-    const item = element("li", gap.listed_now ? "gap fixed" : "gap");
-    const counts = `${plural(gap.visits, "shared run")} needed it; ${gap.without_order} ended without an order.`;
-    item.append(
-      element("strong", "", gap.listed_now ? `${gap.title}: “${label}” is listed now.` : `${gap.title}: “${label}” is not listed.`),
-      element("span", "", gap.listed_now ? ` Before it was, ${counts}` : ` ${counts}`),
-    );
+    const item = element("li", "gap");
+    const main = element("div", "main");
+    main.append(element("b", "", `${gap.title}: ${label}`),
+      element("span", "", ` ${plural(gap.visits, "visit")} needed it, ${gap.without_order} left without an order`));
+    const state = element("span", "state");
+    state.append(element("span", gap.listed_now ? "pill pass" : "pill warn", gap.listed_now ? "Listed now" : "Not listed"));
+    item.append(state, main);
     list.append(item);
     const note = document.querySelector(`.product[data-product-id="${CSS.escape(gap.product_id)}"] .agent-note`);
     if (note) {
@@ -67,19 +78,24 @@ function showMissingSpecs(gaps) {
       note.classList.toggle("fixed", Boolean(gap.listed_now));
     }
   }
-  box.replaceChildren(element("h3", "", "Missing specs that stopped agents"), list);
+  box.replaceChildren(element("p", "group-head", "Specs that stopped agents"), list);
 }
 
+function visitHref(visit) {
+  return `visit.html?id=${encodeURIComponent(visit.visit_id)}`;
+}
+
+// One shared visit: a row that opens its replay.
 function visitItem(visit) {
-  const item = element("li", "visit");
-  const when = new Date(visit.received_at).toLocaleString();
+  const item = element("a");
+  item.href = visitHref(visit);
   const from = visit.page_origin ? new URL(visit.page_origin).host : "another site";
-  const head = element("div", "visit-head");
-  head.append(element("span", "outcome", OUTCOMES[visit.outcome] || visit.outcome), element("span", "meta", `${when} · from ${from}${visit.model ? ` · ${visit.model}` : ""}`));
-  const cosign = `The store gave all ${visit.cosign.total} tool answers in this run.`;
-  const link = element("a", "", "Replay");
-  link.href = `visit.html?id=${encodeURIComponent(visit.visit_id)}`;
-  item.append(head, element("p", "", visit.summary), element("p", "cosign", cosign), link);
+  const [words, tone] = OUTCOMES[visit.outcome] || [visit.outcome, "neutral"];
+  const main = element("div", "main");
+  main.append(element("b", "", visit.summary), element("span", "", `An agent from ${from}${visit.model ? ` · ${visit.model}` : ""} · ${visit.cosign.total}/${visit.cosign.total} answers match the store's records`));
+  const state = element("span", "state");
+  state.append(element("span", `pill ${tone}`, words));
+  item.append(state, main, element("span", "when", new Date(visit.received_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })));
   return item;
 }
 
@@ -91,11 +107,14 @@ async function showVisits() {
     const { visits, uncounted, missing_specs } = await response.json();
     showMissingSpecs(missing_specs);
     document.querySelector("#visit-list").replaceChildren(...visits.slice(0, 10).map(visitItem));
-    const notCounted = uncounted ? ` ${plural(uncounted, "other shared run")} did not match the store's answers and ${uncounted === 1 ? "is" : "are"} not shown.` : "";
-    status.textContent = (visits.length ? "" : "No agent run has been shared with the store yet.") + notCounted;
+    // The page's one primary button opens the newest visit that left with nothing.
+    const lost = visits.find((visit) => visit.outcome === "stopped_missing_information") || visits[0];
+    if (lost) document.querySelector("#watch-visit").href = visitHref(lost);
+    const notCounted = uncounted ? ` ${plural(uncounted, "other shared visit")} did not match the store's answers and ${uncounted === 1 ? "is" : "are"} not shown.` : "";
+    status.textContent = (visits.length ? "" : "No agent visit has been shared with the store yet.") + notCounted;
     status.hidden = !status.textContent;
   } catch {
-    status.textContent = "The store could not load its shared runs.";
+    status.textContent = "The store could not load its shared visits.";
     status.hidden = false;
   }
 }
@@ -105,7 +124,10 @@ document.querySelector("#mcp-url").textContent = `${location.origin}/mcp`;
 
 // The guide links to the buyer site, whose address the build writes; without it the guide stays hidden.
 fetch("demo-links.json").then((response) => response.ok ? response.json() : Promise.reject()).then((links) => {
-  for (const link of document.querySelectorAll("[data-demo-link]")) link.href = `${links[link.dataset.demoLink]}/${link.dataset.path || ""}`;
+  for (const link of document.querySelectorAll("[data-demo-link]")) {
+    link.href = `${links[link.dataset.demoLink]}/${link.dataset.path || ""}`;
+    link.hidden = false;
+  }
   document.querySelector(".guide").hidden = false;
 }).catch(() => {});
 

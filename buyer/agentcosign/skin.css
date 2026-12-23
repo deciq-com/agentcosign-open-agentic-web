@@ -1,0 +1,127 @@
+/* The look the AgentCosign pages share: colours, type and the few parts every page is built
+   from (card, button, pill, row). Light only. Inter and Roboto Mono are in fonts/, under the
+   SIL Open Font License. */
+@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url("fonts/inter-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 500; font-display: swap; src: url("fonts/inter-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url("fonts/inter-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Roboto Mono"; font-weight: 400; font-display: swap; src: url("fonts/roboto-mono-latin-400-normal.woff2") format("woff2"); }
+
+:root {
+  color-scheme: light;
+  --bg: #f6f6f7;
+  --surface: #ffffff;
+  --surface-sunk: #f6f6f7;
+  --surface-selected: #ebebed;
+  --text: #1a1a1a;
+  --on-primary: #ffffff;
+  --muted: #616161;
+  --faint: #8a8a8a;
+  --border: #e3e3e3;
+  --border-strong: #d4d4d4;
+  --accent: #2a5bd7;
+  --accent-tint: #eaf0fc;
+  --pass: #1e7a46;
+  --pass-tint: #e6f4eb;
+  --warn: #96610a;
+  --warn-tint: #fbf1dc;
+  --fail: #b3372f;
+  --fail-tint: #fbe9e7;
+  --neutral: #616161;
+  --neutral-tint: #efeff0;
+  --radius-inset: 6px;
+  --radius-ctl: 8px;
+  --radius-card: 12px;
+  --shadow-card: 0 1px 0 rgba(26, 26, 26, 0.07);
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.acs, .acs * { box-sizing: border-box; }
+body.acs { margin: 0; background: var(--bg); }
+.acs {
+  color: var(--text);
+  font: 400 13px/20px var(--sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+/* Resets carry no weight of their own, so any rule after them wins. */
+:where(.acs) :where(h1, h2, h3, p, dl, dd, ul, ol, blockquote) { margin: 0; padding: 0; }
+:where(.acs) :where(ul, ol) { list-style: none; }
+.acs h1 { font: 600 20px/24px var(--sans); letter-spacing: -0.01em; }
+.acs h2 { font: 600 14px/20px var(--sans); }
+.acs h3 { font: 500 12px/16px var(--sans); color: var(--muted); }
+.acs a { color: var(--accent); font-weight: 500; text-decoration: none; }
+.acs a:hover { text-decoration: underline; }
+.acs a:focus-visible, .acs button:focus-visible, .acs summary:focus-visible, .acs select:focus-visible, .acs input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.acs code, .acs pre, .acs .code { font: 400 12px/20px var(--mono); }
+.acs .muted { color: var(--muted); }
+.acs .small { font-size: 12px; line-height: 16px; }
+.acs [hidden] { display: none !important; }
+
+/* The page: one column of cards, 1040 wide at most. */
+.acs .page { max-width: 1072px; margin: 0 auto; padding: 16px 16px 48px; display: grid; gap: 16px; }
+.acs .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; padding: 8px 0 0; }
+.acs .page-head .meta { margin-top: 6px; color: var(--muted); max-width: 72ch; }
+.acs .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 6px; font-size: 12px; line-height: 16px; color: var(--muted); }
+.acs .crumbs span[aria-hidden] { color: var(--faint); }
+.acs .wordmark { font: 600 13px/20px var(--sans); color: var(--text); letter-spacing: -0.01em; }
+
+/* A card is a sheet on the page: a hairline and a darker bottom edge, never a drop shadow. */
+.acs .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 16px; min-width: 0; }
+.acs .card.lead { padding: 20px; }
+.acs .card.flush { padding: 0; overflow: hidden; }
+.acs .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 32px; }
+.acs .card.flush > .card-head { padding: 8px 16px; border-bottom: 1px solid var(--border); }
+.acs .card > .card-head + * { margin-top: 8px; }
+.acs .card.flush > .card-head + * { margin-top: 0; }
+.acs .group-head { padding: 8px 16px; background: var(--surface-sunk); border-bottom: 1px solid var(--border); font-weight: 600; }
+
+/* Buttons: one primary per page, filled in the text colour. */
+.acs button:not(#agent-app *, dialog *), .acs .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; margin: 0;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-ctl); background: var(--surface); color: var(--text);
+  box-shadow: var(--shadow-card); font: 600 13px/20px var(--sans); white-space: nowrap; cursor: pointer; text-decoration: none;
+}
+.acs button:not(#agent-app *, dialog *):hover, .acs .btn:hover { background: var(--surface-sunk); text-decoration: none; }
+.acs button.primary:not(#agent-app *, dialog *), .acs .btn.primary, .acs button[aria-pressed="true"]:not(#agent-app *, dialog *) { border-color: var(--text); background: var(--text); color: var(--on-primary); box-shadow: none; }
+.acs button:not(#agent-app *, dialog *):disabled { opacity: 0.5; cursor: default; pointer-events: none; }
+@media (pointer: coarse) { .acs button:not(#agent-app *, dialog *), .acs .btn { height: 44px; } }
+.acs select, .acs input[type="file"] { font: 400 13px/20px var(--sans); color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-ctl); padding: 5px 8px; max-width: 100%; }
+
+/* A pill: a word on its tone's tint, led by the tone's icon. */
+.acs .pill { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px; border-radius: 999px; font: 500 12px/16px var(--sans); white-space: nowrap; vertical-align: top; background: var(--neutral-tint); color: var(--neutral); }
+.acs .pill::before { content: ""; width: 12px; height: 12px; flex: none; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+.acs .pill.plain { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+.acs .pill.plain::before, .acs .pill.bare::before { content: none; }
+.acs .pill.pass { background: var(--pass-tint); color: var(--pass); --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
+.acs .pill.warn { background: var(--warn-tint); color: var(--warn); --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M12 5v9M12 19h.01'/%3E%3C/svg%3E"); }
+.acs .pill.fail { background: var(--fail-tint); color: var(--fail); --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E"); }
+.acs .pill.neutral { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E"); }
+
+/* Rows in a flush card. A row that leads somewhere is one link and ends in a chevron. */
+.acs .rows > li, .acs .rows > a { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 12px 16px; border-bottom: 1px solid var(--border); color: var(--text); font-weight: 400; }
+.acs .rows > :last-child { border-bottom: 0; }
+.acs .rows > a:hover { background: var(--surface-sunk); text-decoration: none; }
+.acs .rows > a::after { content: ""; flex: none; width: 16px; height: 16px; margin-left: auto; background: var(--faint); -webkit-mask: var(--chev) center / contain no-repeat; mask: var(--chev) center / contain no-repeat; --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E"); }
+.acs .rows .state { flex: 0 0 132px; }
+.acs .rows .main { flex: 1 1 260px; min-width: 0; }
+.acs .rows .main b { display: block; font-weight: 500; }
+.acs .rows .main span { color: var(--muted); font-size: 12px; line-height: 16px; }
+
+/* A lettered mark: a shopper's or a store's initial on its tint. */
+.acs .mark { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; border-radius: var(--radius-inset); background: #e1f0f1; color: #0f6b70; font: 600 12px/16px var(--sans); }
+.acs .mark.agent { border-radius: 999px; background: #f6e9df; color: #8a4b2a; }
+
+/* What someone said: the speaker named once, their words on the sunk surface. */
+.acs .said { margin-top: 4px; width: fit-content; max-width: 640px; padding: 8px 12px; border-radius: var(--radius-ctl); background: var(--surface-sunk); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.acs dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; }
+.acs dl.facts dt { color: var(--muted); }
+.acs dl.facts dd { overflow-wrap: anywhere; }
+@media (max-width: 520px) { .acs dl.facts { grid-template-columns: 1fr; gap: 0; } .acs dl.facts dd { margin-bottom: 8px; } }
+
+/* The note that frames a demo: outside the product's own chrome, said once. */
+.acs .demo-note { background: var(--text); color: var(--on-primary); }
+.acs .demo-note > div { max-width: 1072px; margin: 0 auto; padding: 8px 16px; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; justify-content: space-between; font-size: 12px; line-height: 16px; }
+.acs .demo-note a { color: var(--on-primary); text-decoration: underline; }
+@media (max-width: 520px) { .acs .rows .state { flex-basis: 100%; } .acs .rows > a::after { display: none; } }

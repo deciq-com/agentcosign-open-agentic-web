@@ -9,7 +9,7 @@ const view = new ReplayView(root);
 function show(trajectory) {
   const valid = trajectory?.format === FORMAT && Array.isArray(trajectory.events);
   if (valid) view.show(trajectory);
-  else empty.textContent = `This file is not a run in the ${FORMAT} format.`;
+  else empty.textContent = `This file is not a visit in the ${FORMAT} format.`;
   root.hidden = !valid;
   empty.hidden = valid;
 }
@@ -34,7 +34,7 @@ document.querySelector("#run-file").addEventListener("change", async (event) => 
 
 try {
   const index = await (await fetch(new URL("index.json", RUNS))).json();
-  select.append(new Option("Choose a run", ""));
+  select.append(new Option("Choose a visit", ""));
   for (const run of index.runs) select.append(new Option(run.label, run.file));
   // Only a file the index lists can be loaded by name.
   const wanted = new URLSearchParams(location.search).get("run");
@@ -44,5 +44,5 @@ try {
     await load(first.file);
   }
 } catch {
-  select.append(new Option("No saved runs here", ""));
+  select.append(new Option("No saved visits here", ""));
 }

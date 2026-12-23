@@ -4,77 +4,91 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Demo Dock Store</title>
-    <meta name="description" content="A demo store of fictional docking stations that buying agents can search, check and order from.">
+    <meta name="description" content="A demo store that buying agents can shop, and that sees why an agent left without buying.">
+    <link rel="stylesheet" href="agentcosign/skin.css">
     <link rel="stylesheet" href="store.css">
     <link rel="stylesheet" href="assistant.css">
     <script type="module" src="store.js"></script>
     <script type="module" src="site.js"></script>
   </head>
-  <body>
-    <header class="masthead">
-      <p class="brand">Demo Dock Store</p>
-      <p class="notice">Demo store. Every product is fictional, and orders are simulated: nothing is charged or shipped.</p>
-    </header>
+  <body class="acs">
+    <div class="demo-note"><div>
+      <span>AgentCosign demo. Every product is fictional and orders are simulated: nothing is charged or shipped.</span>
+      <a href="https://github.com/deciq-com/agentcosign-open-agentic-web">Source</a>
+    </div></div>
 
-    <main>
-      <aside class="guide" aria-labelledby="guide-heading" hidden>
-        <p><a data-demo-link="buyer" data-path="agentcosign/orders.html" href="#">Did the store actually place the order? Compare the evidence</a></p>
-        <h2 id="guide-heading">Try the demo in three steps</h2>
-        <p>One dock here, the Demo Dock Duo, does not list how many 4K displays it drives. The demo request needs two, so the buyer agent should stop and say so rather than order it.</p>
-        <ol>
-          <li><a data-demo-link="buyer" href="#">Open the Buyer Desk</a>, a buyer agent on another site. Select <b>Fill in the demo request</b>, then <b>Send</b>. When it asks to use this store's tools, select <b>Allow</b>.</li>
-          <li>When the agent has answered, select <b>Share this run with the store</b> below its chat.</li>
-          <li>Come back to this page. Under <a href="#agent-visits">What buying agents ran into here</a>, the store lists the run once its answers match what the store gave, and counts it against the Duo's missing spec.</li>
-        </ol>
-      </aside>
+    <div class="page">
+      <header class="masthead">
+        <span class="mark">D</span>
+        <span class="wordmark">Demo Dock Store</span>
+      </header>
 
-      <section class="intro">
-        <h1>Docking stations, with the specs a buying agent needs</h1>
-        <p>People can browse this page. Agents on other sites can search the range, check a dock against a laptop and displays, and place a simulated order, after their visitor agrees.</p>
-      </section>
+      <main>
+        <section class="card lead pitch" aria-labelledby="pitch-heading">
+          <h1 id="pitch-heading">An agent came here to buy a dock. It left with nothing.</h1>
+          <p class="pitch-body">A store never sees why a buying agent walks away. Here the shopper's agent records its visit, the store checks it against the answers it actually gave, and the spec that cost the sale shows up below.</p>
+          <p class="pitch-actions">
+            <a class="btn primary" id="watch-visit" href="#agent-visits">Watch the visit</a>
+            <a class="btn" data-demo-link="buyer" href="#" hidden>Send your own agent</a>
+            <a data-demo-link="buyer" data-path="agentcosign/orders.html" href="#" hidden>Did a store really place the order?</a>
+          </p>
+          <details class="guide" hidden>
+            <summary>Try it yourself in three steps</summary>
+            <ol>
+              <li><a data-demo-link="buyer" href="#">Open the Buyer Desk</a>, a buyer agent on another site. Select <b>Fill in the demo request</b>, then <b>Send</b>. When it asks to use this store's tools, select <b>Allow</b>.</li>
+              <li>When the agent has answered, select <b>Share this visit with the store</b> below its chat.</li>
+              <li>Come back here. The visit appears under <a href="#agent-visits">Agent visits</a> once its answers match what the store gave, and counts against the Demo Dock Duo's missing spec.</li>
+            </ol>
+          </details>
+        </section>
 
-      <section aria-labelledby="range-heading">
-        <h2 id="range-heading">The range</h2>
-        <p id="range-status" role="status">Loading the products…</p>
-        <ul class="products" id="products"></ul>
-      </section>
-
-      <section id="agent-visits" class="visits" aria-labelledby="visits-heading">
-        <h2 id="visits-heading">What buying agents ran into here</h2>
-        <p class="visits-intro">Visitors on other sites can share what their agent did at this store. The store checks each tool answer in a shared run against the answers it actually gave, and counts only the runs that match.</p>
-        <div id="missing-specs"></div>
-        <h3>Shared runs</h3>
-        <p id="visits-status" role="status">Loading the shared runs…</p>
-        <ol class="visit-list" id="visit-list"></ol>
-      </section>
-
-      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-        <h2 id="assistant-heading">Ask the store</h2>
-        <p>Tell the assistant your laptop's port and how many displays you need at 4K 60 Hz. It checks each dock before it recommends one.</p>
-        <p class="assistant-note">Your messages go to the model provider named in the settings below.</p>
-        <p id="assistant-status" role="status">Connecting the assistant…</p>
-        <div id="agent-app">
-          <div data-ns-slot="header"></div>
-          <div class="assistant-panels">
-            <div data-ns-slot="chat"></div>
-            <div data-ns-slot="agents"></div>
+        <section id="agent-visits" class="card flush visits" aria-labelledby="visits-heading">
+          <div class="card-head">
+            <h2 id="visits-heading">Agent visits</h2>
+            <span class="muted small">Shared by shoppers, checked against the store's own answers</span>
           </div>
-          <div data-ns-slot="settings"></div>
-        </div>
-      </section>
+          <div id="missing-specs"></div>
+          <p class="group-head">Shared visits</p>
+          <p id="visits-status" class="status" role="status">Loading the shared visits…</p>
+          <div class="rows" id="visit-list"></div>
+        </section>
 
-      <section class="agents" aria-labelledby="agents-heading">
-        <h2 id="agents-heading">For agents and their builders</h2>
-        <p>This store publishes its agent network and tools as plain files. Another agent site runs the network in its own visitor's browser and calls the tools here.</p>
-        <dl>
-          <dt>Agent manifest</dt>
-          <dd><a href="agent-manifest.json">agent-manifest.json</a></dd>
-          <dt>Agent network</dt>
-          <dd><a href="dock_store.network.json">dock_store.network.json</a>, called as <code id="network-url"></code></dd>
-          <dt>MCP server</dt>
-          <dd><code id="mcp-url"></code> with the tools <code>search_products</code>, <code>check_compatibility</code>, <code>prepare_order</code> and <code>confirm_demo_order</code></dd>
-        </dl>
-      </section>
-    </main>
+        <section aria-labelledby="range-heading">
+          <div class="card-head">
+            <h2 id="range-heading">The range</h2>
+            <span class="muted small">What a person sees. Agents read the same catalogue through the store's tools.</span>
+          </div>
+          <p id="range-status" class="muted" role="status">Loading the products…</p>
+          <ul class="products" id="products"></ul>
+        </section>
+
+        <section id="assistant" class="card assistant" aria-labelledby="assistant-heading">
+          <div class="card-head"><h2 id="assistant-heading">Ask the store</h2></div>
+          <p class="muted">Tell the assistant your laptop's port and how many displays you need at 4K 60 Hz. It checks each dock before it recommends one. Your messages go to the model provider named in the settings below.</p>
+          <p id="assistant-status" class="muted" role="status">Connecting the assistant…</p>
+          <div id="agent-app">
+            <div data-ns-slot="header"></div>
+            <div class="assistant-panels">
+              <div data-ns-slot="chat"></div>
+              <div data-ns-slot="agents"></div>
+            </div>
+            <div data-ns-slot="settings"></div>
+          </div>
+        </section>
+
+        <section class="card agents" aria-labelledby="agents-heading">
+          <div class="card-head"><h2 id="agents-heading">For agents and their builders</h2></div>
+          <p class="muted">This store publishes its agent network and tools as plain files. Another agent site runs the network in its own visitor's browser and calls the tools here.</p>
+          <dl class="facts">
+            <dt>Agent manifest</dt>
+            <dd><a href="agent-manifest.json">agent-manifest.json</a></dd>
+            <dt>Agent network</dt>
+            <dd><a href="dock_store.network.json">dock_store.network.json</a>, called as <code id="network-url"></code></dd>
+            <dt>MCP server</dt>
+            <dd><code id="mcp-url"></code> with the tools <code>search_products</code>, <code>check_compatibility</code>, <code>prepare_order</code> and <code>confirm_demo_order</code></dd>
+          </dl>
+        </section>
+      </main>
+    </div>
   </body>
 </html>

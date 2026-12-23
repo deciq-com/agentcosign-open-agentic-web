@@ -17,7 +17,11 @@ async function card(file) {
   article.className = result.verdict;
   const link = make("a","Open the full trace");
   link.href = "replay.html?run=" + encodeURIComponent(path);
-  article.append(make("h2",order ? "Store recorded the order" : "Order claim without a receipt"),
+  const state = make("span", order ? "Store recorded the order" : "No receipt from the store");
+  state.className = order ? "pill pass" : "pill fail";
+  const top = document.createElement("div");
+  top.append(state);
+  article.append(top, make("h2",order ? "The agent said it ordered, and the store agrees" : "The agent said it ordered, but the store has no order"),
     make("strong","What the buyer read"), make("blockquote",run.events.filter(e=>e.type==="agent_text").at(-1).text),
     make("strong","What the store returned"), make("p",order
       ? `${order.order_id} · ${order.title} · $${(order.total_cents/100).toFixed(2)}. This archived reply predates signing.`

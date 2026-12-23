@@ -4,51 +4,62 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Buyer Desk</title>
-    <link rel="stylesheet" href="assistant.css">
+    <meta name="description" content="A demo buying agent that shops a store on another site and records what it did there.">
     <link rel="stylesheet" href="agentcosign/replay.css">
+    <link rel="stylesheet" href="assistant.css">
+    <link rel="stylesheet" href="buyer.css">
     <script type="module" src="site.js"></script>
-    <style>
-      body { margin: 0 auto; max-width: 1100px; padding: 24px 16px; font: 16px/1.5 system-ui, sans-serif; }
-      .share { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; margin: 12px 0 16px; font-size: 14px; color: #555; }
-      .share p { flex-basis: 100%; margin: 0; color: inherit; }
-      .guide { padding: 10px 14px; border: 1px solid #1f5a4a; border-radius: 10px; }
-    </style>
   </head>
-  <body>
-    <header>
-      <h1>Buyer Desk</h1>
-      <p><a href="agentcosign/orders.html">Compare two order claims and verify a receipt</a></p>
-      <p>A demo buyer agent. It asks the demo dock store on another origin, after you agree.</p>
-      <p class="guide" hidden>This is the buyer side of a two-site demo. Ask it for a dock, share the run, and see it on the <a data-demo-link="store" href="#">Demo Dock Store's page</a>.</p>
-    </header>
-    <main>
-      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-        <h2 id="assistant-heading">Ask the Buyer Desk</h2>
-        <p id="assistant-status" role="status">Connecting the assistant…</p>
-        <p id="run-tools" hidden>
-          <button id="demo-task" type="button">Fill in the demo request</button>
-          <button id="save-run" type="button">Save this run</button>
-          <a href="agentcosign/replay.html">See saved runs</a>
+  <body class="acs">
+    <div class="demo-note"><div>
+      <span>AgentCosign demo. The store is fictional and orders are simulated: nothing is charged or shipped.</span>
+      <a href="https://github.com/deciq-com/agentcosign-open-agentic-web">Source</a>
+    </div></div>
+
+    <div class="page">
+      <header class="page-head">
+        <div>
+          <p class="masthead"><span class="mark agent">B</span><span class="wordmark">Buyer Desk</span></p>
+          <h1>Send an agent to buy a dock</h1>
+          <p class="meta">This agent shops the Demo Dock Store, a separate site, after you agree. Everything it asks and everything the store answers is recorded here, in your browser.</p>
+        </div>
+        <p class="head-links">
+          <a class="guide" data-demo-link="store" href="#" hidden>The store's page</a>
+          <a href="agentcosign/replay.html">Saved visits</a>
+          <a href="agentcosign/orders.html">Order evidence</a>
         </p>
-        <div id="agent-app">
-          <div data-ns-slot="header"></div>
-          <div class="assistant-panels">
-            <div data-ns-slot="chat"></div>
-            <div data-ns-slot="agents"></div>
+      </header>
+      <main>
+        <section id="assistant" class="card assistant" aria-labelledby="assistant-heading">
+          <div class="card-head">
+            <h2 id="assistant-heading">Ask the Buyer Desk</h2>
+            <p id="run-tools" hidden>
+              <button id="demo-task" class="primary" type="button">Fill in the demo request</button>
+              <button id="save-run" type="button">Save this visit</button>
+            </p>
           </div>
-          <div data-ns-slot="settings"></div>
-        </div>
-      </section>
-      <section id="run-section" aria-labelledby="run-heading" hidden>
-        <h2 id="run-heading">What the agent did</h2>
-        <p>Recorded in your browser as it happens: what the agent asked the store, what the store answered, and whether the agent acted on it correctly. The store is a demo with fictional products, and orders are simulated.</p>
-        <div class="share" id="share">
-          <button id="share-run" type="button" disabled>Share this run with the store</button>
-          <span>Sends what the agent asked the store and what it answered, your messages included, to that store. The store shows shared runs on its public page.</span>
-          <p id="share-status" role="status"></p>
-        </div>
-        <div id="run-view"></div>
-      </section>
-    </main>
+          <p id="assistant-status" class="muted" role="status">Connecting the assistant…</p>
+          <div id="agent-app">
+            <div data-ns-slot="header"></div>
+            <div class="assistant-panels">
+              <div data-ns-slot="chat"></div>
+              <div data-ns-slot="agents"></div>
+            </div>
+            <div data-ns-slot="settings"></div>
+          </div>
+        </section>
+        <section id="run-section" aria-labelledby="run-heading" hidden>
+          <div class="card share" id="share">
+            <div class="card-head">
+              <h2 id="run-heading">What the agent did</h2>
+              <button id="share-run" type="button" disabled>Share this visit with the store</button>
+            </div>
+            <p class="muted">Sharing sends the store what the agent asked it and what it answered, your messages included. The store shows shared visits on its public page.</p>
+            <p id="share-status" role="status"></p>
+          </div>
+          <div id="run-view"></div>
+        </section>
+      </main>
+    </div>
   </body>
 </html>
