@@ -8,3 +8,5 @@
   Access-Control-Allow-Origin: *
 /.well-known/*
   Access-Control-Allow-Origin: *
+/agentcosign/*
+  Access-Control-Allow-Origin: *

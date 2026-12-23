@@ -32,3 +32,30 @@ test("the saved runs hold no key, bearer header or withheld credential", async (
     assert.doesNotMatch(text, /Bearer [A-Za-z0-9]|sk-[A-Za-z0-9-]{12}|otk_[A-Za-z0-9]{8}|shpat_|\[withheld\]/, name);
   }
 });
+
+test("an action the agent takes on the page itself is recorded as a call and its result", async () => {
+  const { RunRecorder } = await import("../recorder.js");
+  globalThis.location = { origin: "https://site.example", href: "https://site.example/" };
+  globalThis.window = { fetch: async () => new Response("") };
+  const engine = {
+    runTurn: async () => ({ text: "done" }),
+    requestConsent: async () => true,
+    resolveMcp: async () => ({ url: "https://store.example/mcp", listTools: async () => [], callTool: async () => "" }),
+    actions: { execute: async (plan) => plan.map(({ entry }) => ({ action: entry.name, status: "succeeded", result: { api_key: "k", placed: true } })) },
+  };
+  const recorder = RunRecorder.attach(engine);
+  await engine.actions.execute([{ entry: { name: "place_preview_call" }, args: { listing: "B" } }], async () => true, "inv-1");
+  await assert.rejects(async () => {
+    engine.actions.execute = ((wrapped) => wrapped)(engine.actions.execute);
+    const failing = { ...engine, actions: { execute: async () => { throw new Error("timed out"); } } };
+    const second = RunRecorder.attach(failing);
+    await failing.actions.execute([{ entry: { name: "x" }, args: {} }]);
+    return second;
+  }, /timed out/);
+  const [call, result] = recorder.events;
+  assert.deepEqual({ type: call.type, tool: call.tool, origin: call.origin, source: call.source, arguments: call.arguments },
+    { type: "tool_call", tool: "place_preview_call", origin: "https://site.example", source: "site_action", arguments: { listing: "B" } });
+  assert.equal(result.type, "tool_result");
+  assert.equal(result.is_error, false);
+  assert.deepEqual(JSON.parse(result.text), { action: "place_preview_call", status: "succeeded", result: { api_key: "[withheld]", placed: true } });
+});

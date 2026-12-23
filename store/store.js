@@ -90,11 +90,13 @@ function visitItem(visit) {
   const item = element("a");
   item.href = visitHref(visit);
   const from = visit.page_origin ? new URL(visit.page_origin).host : "another site";
-  const [words, tone] = OUTCOMES[visit.outcome] || [visit.outcome, "neutral"];
+  const [outcome, tone] = OUTCOMES[visit.outcome] || [visit.outcome, "neutral"];
   const main = element("div", "main");
-  main.append(element("b", "", visit.summary), element("span", "", `An agent from ${from}${visit.model ? ` · ${visit.model}` : ""} · ${visit.cosign.total}/${visit.cosign.total} answers match the store's records`));
+  const gap = visit.outcome === "stopped_missing_information" && visit.unknown?.[0];
+  const words = gap ? `Could not confirm the ${gap.title} fits: “${SPEC_LABELS[gap.field] || gap.field}” is not listed` : visit.summary;
+  main.append(element("b", "", words), element("span", "", `An agent from ${from}${visit.model ? ` · ${visit.model}` : ""} · ${visit.cosign.total}/${visit.cosign.total} answers match the store's records`));
   const state = element("span", "state");
-  state.append(element("span", `pill ${tone}`, words));
+  state.append(element("span", `pill ${tone}`, outcome));
   item.append(state, main, element("span", "when", new Date(visit.received_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })));
   return item;
 }

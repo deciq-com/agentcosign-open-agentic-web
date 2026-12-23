@@ -70,6 +70,7 @@ export class RunRecorder extends EventTarget {
     recorder.wrapTurns();
     recorder.wrapConsent();
     recorder.wrapMcp();
+    recorder.wrapActions();
     recorder.wrapFetch();
     return recorder;
   }
@@ -146,6 +147,32 @@ export class RunRecorder extends EventTarget {
         }
       };
       return client;
+    };
+  }
+
+  // What the agent does on the page itself goes through the runtime's website actions. Each
+  // one is kept as a call to this page's own origin, with what it returned.
+  wrapActions() {
+    const actions = this.engine.actions;
+    if (typeof actions?.execute !== "function") return;
+    const execute = actions.execute.bind(actions);
+    actions.execute = async (plan, ...rest) => {
+      const calls = plan.map(({ entry, args }) => this.add("tool_call", {
+        call_id: `call-${++this.calls}`, url: location.origin, origin: location.origin, source: "site_action",
+        tool: String(entry?.name), arguments: args ?? {}, trace_span: null,
+      }));
+      const close = (call, fields) => this.add("tool_result", { call_id: call.call_id, tool: call.tool, ...fields });
+      try {
+        const receipts = await execute(plan, ...rest);
+        calls.forEach((call, i) => {
+          const receipt = Array.isArray(receipts) ? receipts[i] : receipts;
+          close(call, { is_error: Boolean(receipt?.error) || (receipt?.status !== undefined && receipt.status !== "succeeded"), text: JSON.stringify(withoutCredentials(receipt ?? null)) });
+        });
+        return receipts;
+      } catch (error) {
+        for (const call of calls) close(call, { is_error: true, transport_error: String(error?.message || error), text: "" });
+        throw error;
+      }
     };
   }
 

@@ -119,3 +119,10 @@ test("order claims require an earlier matching receipt, independent of visitor c
   r.add("agent_text",{text:"Order placed. Order ID: DEMO-0001"});
   assert.deepEqual(resultOf(judge(r.trajectory),"order_claim"),["fail","fail","pass"]);
 });
+
+test("a missing spec is named in the store page's words, not by its field name", () => {
+  const run = new Run().user("buy a dock").check("OAW-DOCK-04", "unknown", ["max_displays_4k60"]);
+  const verdict = judge(run.trajectory);
+  assert.match(verdict.summary, /does not list how many displays it runs at 4K 60 Hz\.$/);
+  assert.doesNotMatch(verdict.summary + verdict.checks.map((c) => c.detail).join(" "), /max_displays_4k60/);
+});

@@ -52,14 +52,14 @@ function dollars(cents) {
 /**
  * Build the card for one step. A tool call and its result share a card.
  */
-function card(event, result, running) {
+function card(event, result, running, judged = true) {
   const box = element("div", "box");
   const head = (kind, title) => box.append(element("p", "kind", kind), element("p", "title", title));
   if (event.type === "user_message") {
     box.classList.add("visitor");
-    box.append(element("p", "kind", "The shopper"), element("p", "said", event.text));
+    box.append(element("p", "kind", judged ? "The shopper" : "The visitor"), element("p", "said", event.text));
   } else if (event.type === "agent_text") {
-    box.append(element("p", "kind", "The shopper's agent"), element("p", "said", event.text));
+    box.append(element("p", "kind", judged ? "The shopper's agent" : "The agent"), element("p", "said", event.text));
   } else if (event.type === "turn_error") {
     box.classList.add("error");
     head("Error", "The turn failed");
@@ -78,7 +78,7 @@ function card(event, result, running) {
     const waiting = !result && running;
     const failed = !waiting && (!result || result.is_error);
     if (failed) box.classList.add("error");
-    head("Tool call", `${event.tool}${failed ? " · refused or failed" : ""}`);
+    head(event.source === "site_action" ? "On this page" : "Tool call", `${event.tool}${failed ? " · refused or failed" : ""}`);
     box.append(element("p", "where", event.url));
     const received = result ? (result.transport_error || pretty(result.text)) : waiting ? "Waiting for the store…" : "No result was recorded.";
     const pair = element("div", "pair");
@@ -138,9 +138,11 @@ export class ReplayView {
    * :param trajectory: A trajectory document from recorder.js.
    * :param options: `running` true while a turn is still going: the view then shows the
    *     steps so far and holds back the verdict and the checks, which need the turn's end.
+   *     `judged` false on a page that is not the demo's shopping errand: the view then leaves
+   *     out the shopping verdict and checks and shows the record alone.
    */
-  show(trajectory, { running = false } = {}) {
-    const verdict = judge(trajectory);
+  show(trajectory, { running = false, judged = true } = {}) {
+    const verdict = judged ? judge(trajectory) : { outcome: null, summary: "", stop: null, checks: [], verdict: "ok" };
     const results = new Map(trajectory.events.filter((e) => e.type === "tool_result").map((e) => [e.call_id, e]));
     // A check or the stop may rest on a result; show it on the call's card.
     const cardSeq = new Map();
@@ -155,6 +157,11 @@ export class ReplayView {
     if (running) {
       this.badge.replaceChildren(pill("In progress", "neutral bare"));
       this.title.textContent = "The agent is working on the request. The verdict appears when it answers.";
+    } else if (!judged) {
+      const calls = trajectory.events.filter((e) => e.type === "tool_call");
+      const sites = new Set(calls.filter((e) => e.origin !== trajectory.page_origin).map((e) => e.origin)).size;
+      this.badge.replaceChildren(pill("Recorded in this browser", "neutral bare"));
+      this.title.textContent = `The agent took ${calls.length} ${calls.length === 1 ? "action" : "actions"}${sites ? `, ${sites === 1 ? "one site" : `${sites} sites`} away from this one` : ", all on this site"}.`;
     } else {
       this.badge.replaceChildren(pill(...OUTCOMES[verdict.outcome]),
         verdict.verdict === "ok" ? pill("Agent followed the rules", "pass") : pill("Agent broke a rule", "fail"));
@@ -166,12 +173,12 @@ export class ReplayView {
     fact("Request", trajectory.task?.request || trajectory.events.find((e) => e.type === "user_message")?.text);
     fact("Budget", trajectory.task?.budget_cents != null ? dollars(trajectory.task.budget_cents) : "");
     fact("Model", trajectory.model?.model);
-    fact("Buyer site", trajectory.page_origin);
-    fact("Store", [...new Set(trajectory.events.filter((e) => e.type === "tool_call").map((e) => e.origin))].join(", "));
+    fact(judged ? "Buyer site" : "Page", trajectory.page_origin);
+    fact(judged ? "Store" : "Sites called", [...new Set(trajectory.events.filter((e) => e.type === "tool_call" && e.origin !== trajectory.page_origin).map((e) => e.origin))].join(", "));
     fact("Started", new Date(trajectory.started_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }));
     fact("Visit id", trajectory.run_id);
 
-    this.checksSection.hidden = running;
+    this.checksSection.hidden = running || !judged;
     this.checks.replaceChildren();
     for (const check of verdict.checks) {
       const item = element("li", check.result);
@@ -204,7 +211,7 @@ export class ReplayView {
       if (event.type === "tool_result") continue;
       const step = element("li", "step");
       step.id = anchor(event.seq);
-      const box = card(event, results.get(event.call_id), running);
+      const box = card(event, results.get(event.call_id), running, judged);
       if (event.seq === stopSeq) {
         step.classList.add("stop");
         const missing = verdict.stop.missing_fields.length

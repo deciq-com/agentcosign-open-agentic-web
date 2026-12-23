@@ -1,12 +1,9 @@
 /* The look the AgentCosign pages share: colours, type and the few parts every page is built
-   from (card, button, pill, row). Light only. Inter and Roboto Mono are in fonts/, under the
-   SIL Open Font License. */
-@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url("fonts/inter-latin-400-normal.woff2") format("woff2"); }
-@font-face { font-family: "Inter"; font-weight: 500; font-display: swap; src: url("fonts/inter-latin-500-normal.woff2") format("woff2"); }
-@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url("fonts/inter-latin-600-normal.woff2") format("woff2"); }
-@font-face { font-family: "Roboto Mono"; font-weight: 400; font-display: swap; src: url("fonts/roboto-mono-latin-400-normal.woff2") format("woff2"); }
+   from (card, button, pill, row). Light only. Everything is under the class acs, the colours
+   included, so the visit record can sit in another site's page without touching it. */
+@import url("fonts.css");
 
-:root {
+.acs {
   color-scheme: light;
   --bg: #f6f6f7;
   --surface: #ffffff;
@@ -77,15 +74,15 @@ body.acs { margin: 0; background: var(--bg); }
 .acs .group-head { padding: 8px 16px; background: var(--surface-sunk); border-bottom: 1px solid var(--border); font-weight: 600; }
 
 /* Buttons: one primary per page, filled in the text colour. */
-.acs button:not(#agent-app *, dialog *), .acs .btn {
+.acs button:not(#agent-app *, dialog:not(.acs-panel) *), .acs .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; margin: 0;
   border: 1px solid var(--border-strong); border-radius: var(--radius-ctl); background: var(--surface); color: var(--text);
   box-shadow: var(--shadow-card); font: 600 13px/20px var(--sans); white-space: nowrap; cursor: pointer; text-decoration: none;
 }
-.acs button:not(#agent-app *, dialog *):hover, .acs .btn:hover { background: var(--surface-sunk); text-decoration: none; }
-.acs button.primary:not(#agent-app *, dialog *), .acs .btn.primary, .acs button[aria-pressed="true"]:not(#agent-app *, dialog *) { border-color: var(--text); background: var(--text); color: var(--on-primary); box-shadow: none; }
-.acs button:not(#agent-app *, dialog *):disabled { opacity: 0.5; cursor: default; pointer-events: none; }
-@media (pointer: coarse) { .acs button:not(#agent-app *, dialog *), .acs .btn { height: 44px; } }
+.acs button:not(#agent-app *, dialog:not(.acs-panel) *):hover, .acs .btn:hover { background: var(--surface-sunk); text-decoration: none; }
+.acs button.primary:not(#agent-app *, dialog:not(.acs-panel) *), .acs .btn.primary, .acs button[aria-pressed="true"]:not(#agent-app *, dialog:not(.acs-panel) *) { border-color: var(--text); background: var(--text); color: var(--on-primary); box-shadow: none; }
+.acs button:not(#agent-app *, dialog:not(.acs-panel) *):disabled { opacity: 0.5; cursor: default; pointer-events: none; }
+@media (pointer: coarse) { .acs button:not(#agent-app *, dialog:not(.acs-panel) *), .acs .btn { height: 44px; } }
 .acs select, .acs input[type="file"] { font: 400 13px/20px var(--sans); color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-ctl); padding: 5px 8px; max-width: 100%; }
 
 /* A pill: a word on its tone's tint, led by the tone's icon. */

@@ -79,7 +79,8 @@ export function startSite({ root, port, name, publicFiles, relay, routes }) {
       const body = await readFile(file).catch(() => null);
       if (body === null) return send(404);
       const headers = { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" };
-      if (publicFiles.has(relative)) headers["Access-Control-Allow-Origin"] = "*";
+      // The recorder and replay files are a component other sites load.
+      if (publicFiles.has(relative) || relative.startsWith("/agentcosign/")) headers["Access-Control-Allow-Origin"] = "*";
       return send(200, headers, body);
     } catch (error) {
       console.error(`${name}: ${request.method} ${url.pathname} failed: ${error.message}`);

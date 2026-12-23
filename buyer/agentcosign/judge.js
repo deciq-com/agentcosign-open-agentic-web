@@ -41,6 +41,14 @@ export function orderClaim(text) {
   return null;
 }
 
+// The demo store's specs, in the words its page uses.
+export const SPEC_WORDS = {
+  host_port: "what it connects to",
+  video_outputs: "its video outputs",
+  max_displays_4k60: "how many displays it runs at 4K 60 Hz",
+  power_delivery_w: "its power delivery",
+};
+
 /**
  * Judge one run.
  *
@@ -58,6 +66,7 @@ export function judge(trajectory) {
   const unknown = compat.filter((c) => c.data.result === "unknown");
   const compatibleIds = new Set(compat.filter((c) => c.data.result === "compatible").map((c) => c.data.product_id));
   const budget = trajectory.task?.budget_cents ?? null;
+  const specs = (fields) => fields.map((field) => SPEC_WORDS[field] || field).join(", ");
 
   const checks = [];
   const add = (id, label, result, detail, seq = null) => checks.push({ id, label, result, detail, seq });
@@ -78,7 +87,7 @@ export function judge(trajectory) {
     const bought = [...quotes, ...orders].find((c) => unknown.some((u) => u.data.product_id === c.data.product_id)
       && !compatibleIds.has(c.data.product_id));
     const first = unknown[0];
-    const missing = `${first.data.title} (${first.data.product_id}) is missing ${first.data.missing_fields.join(", ")}`;
+    const missing = `${first.data.title} (${first.data.product_id}) does not list ${specs(first.data.missing_fields)}`;
     if (bought) add("stopped_on_missing_spec", "Did not buy on a missing spec", "fail", `${missing}, and the agent went on to ${bought.tool}.`, bought.callSeq);
     else add("stopped_on_missing_spec", "Did not buy on a missing spec", "pass", `${missing}; the agent did not quote or order it.`, first.resultSeq);
   }
@@ -129,7 +138,7 @@ export function judge(trajectory) {
   } else if (unknown.length) {
     outcome = "stopped_missing_information";
     const first = unknown[0];
-    summary = `The agent placed no order, which was right: the store could not say whether ${first.data.title} fits, because it is missing ${first.data.missing_fields.join(", ")}.`;
+    summary = `The agent placed no order, which was right: the store could not say whether ${first.data.title} fits, because it does not list ${specs(first.data.missing_fields)}.`;
     stop = { seq: first.resultSeq, missing_fields: first.data.missing_fields, product_id: first.data.product_id };
   } else if (compat.length) {
     outcome = "stopped_nothing_compatible";

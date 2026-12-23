@@ -61,6 +61,20 @@ displays, under 150 dollars. Let me review the order before you place it."
 Between the two runs, the only change is one product field in the Shopify admin. The recorded
 runs are in `buyer/runs/`, for Claude Sonnet 5.5 and DeepSeek V4.1 Flash.
 
+## Add the record to your own agent site
+
+One line, on any page that runs the nsdeploy browser runtime:
+
+```html
+<script type="module" src="https://agentcosign-buyer.first-call.workers.dev/agentcosign/embed.js"></script>
+```
+
+It records what the page's agent does and adds a "Visit record" button that shows every step.
+Nothing leaves the browser unless the visitor saves or shares it.
+[First Call](https://first-call.first-call.workers.dev), a separate site with a different
+agent network, runs it this way. Details are in
+[buyer/agentcosign/README.md](buyer/agentcosign/README.md).
+
 ## Five models, ten runs each
 
 The same request, sent ten times to each model through Otari, against the store with the

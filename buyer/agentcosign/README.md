@@ -3,11 +3,33 @@
 Files that record what an agent network did in a page and show it afterwards. They work
 with the nsdeploy browser runtime and do not edit it.
 
+## Add it to a page in one line
+
+```html
+<script type="module" src="https://agentcosign-buyer.first-call.workers.dev/agentcosign/embed.js"></script>
+```
+
+Put the line after the script that boots the runtime, or serve this folder yourself and point
+the line at your copy. `embed.js` waits for the runtime, records from then on, and adds a
+"Visit record" button that opens every step the agent took: what the visitor asked, what the
+visitor allowed, each call to another site and each action on the page itself, with what was
+sent and what came back. The visitor can save the record, and share it with any site the agent
+called that accepts shared visits. The record stays in the browser otherwise. The panel lives
+in a shadow root, so its styles and the page's do not touch.
+
+To open the panel from a button of your own, mark it `data-agentcosign-open hidden`; the file
+shows it once it has loaded and adds no button itself. An element inside it marked
+`data-agentcosign-count` gets the number of steps.
+
+[First Call](https://first-call.first-call.workers.dev), a separate site with its own agent
+network, uses it this way.
+
 - `recorder.js`: `RunRecorder.attach(engine, { task })` wraps the engine's turn, consent and
   MCP entry points and the page's `fetch`. It records each visitor message, each consent
   decision, each published file read from another site, each MCP tool list, every tool call
   with its full arguments and full result, and each answer. It fires an `event` after each
-  one, and `running` is true while a visitor message has no answer yet. `export()` returns the
+  one. It also wraps the runtime's website actions, so what the agent does on the page itself
+  is kept as a `tool_call` to the page's own origin, marked `source: "site_action"`. `running` is true while a visitor message has no answer yet. `export()` returns the
   trajectory document, with the runtime's own trace beside it.
 - `judge.js`: `judge(trajectory)` reads a trajectory and returns the outcome, the step where
   the run stopped, and five shopping checks plus an evidence check for explicit English order claims. It knows the demo store's tools by name:
@@ -15,6 +37,9 @@ with the nsdeploy browser runtime and do not edit it.
 - `replay-view.js`: `new ReplayView(element).show(trajectory, { running })` renders a run into
   any element: the verdict, the checks and every step. While a turn is running it shows the
   steps so far and holds back the verdict. `replay.css` styles it under the class `acs-replay`.
+- `embed.js`: the one-line install above. `share.js` holds what it and the buyer page use to
+  send a visit to a store. `skin.css` and `fonts.css` are the look; every rule and colour is
+  under the class `acs`.
 - `replay.html`, `replay.js`: a static page that shows saved runs with that view. It lists the
   runs in `../runs/index.json` and opens a run file from disk.
 
