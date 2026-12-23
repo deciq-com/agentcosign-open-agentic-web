@@ -1,0 +1,4 @@
+server.mjs
+*.template
+*.template.json
+tests

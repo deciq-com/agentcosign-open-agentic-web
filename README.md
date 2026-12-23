@@ -133,6 +133,23 @@ node --env-file=<private .env> store/server.mjs --store-prefix STORE1
 to the other site, so rebuild when either moves:
 `node tools/build_sites.mjs --store-origin https://store.example --buyer-origin https://buyer.example`.
 
+**On Cloudflare.** The public sites run on Cloudflare Workers: the
+[store](https://agentcosign-store.first-call.workers.dev/) and the
+[buyer site](https://agentcosign-buyer.first-call.workers.dev/). `worker/` holds the two
+Workers. Each keeps its state in one Durable Object, so quotes, orders, shared runs, the
+signing key and the day's model count survive restarts. To deploy your own, build with your
+two addresses as above, then in `worker/`:
+
+```shell
+npx wrangler deploy -c store.wrangler.jsonc
+npx wrangler deploy -c buyer.wrangler.jsonc
+```
+
+Set `MODEL_RELAY_KEY` on both, and `SHOPIFY_DOMAIN`, `SHOPIFY_CLIENT_ID`,
+`SHOPIFY_CLIENT_SECRET` and `SHOPIFY_API_VERSION` on the store, with `npx wrangler secret put`.
+`store/seed-visits.json` holds the runs shared on the store's first host; a new store starts with them.
+`deploy/` has the earlier setup for one Linux host.
+
 ## Check it
 
 ```shell

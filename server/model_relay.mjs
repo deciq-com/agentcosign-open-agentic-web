@@ -21,16 +21,19 @@ export class ModelRelay {
    * :param config: upstream (base URL), key, model, and dailyLimit (requests per UTC day).
    * :param fetchImpl: The fetch to use, replaced in tests.
    * :param now: Returns the current time in milliseconds, replaced in tests.
+   * :param kept: load() and save({ day, today }), for a host that restarts during the day.
    */
-  constructor({ upstream, key, model, dailyLimit = 3000 }, fetchImpl = fetch, now = Date.now) {
+  constructor({ upstream, key, model, dailyLimit = 3000 }, fetchImpl = (...args) => fetch(...args), now = Date.now, kept = null) {
     this.upstream = String(upstream || "").replace(/\/$/, "");
     this.key = key || "";
     this.model = model;
     this.dailyLimit = dailyLimit;
     this.fetch = fetchImpl;
     this.now = now;
-    this.day = "";
-    this.today = 0;
+    this.kept = kept;
+    const { day = "", today = 0 } = kept?.load() || {};
+    this.day = day;
+    this.today = today;
     this.recent = new Map(); // address -> request times within the last minute
     this.lastUpstream = null; // { at, ok, status } of the provider's last answer
     this.probing = null;
@@ -102,6 +105,7 @@ export class ModelRelay {
     times.push(time);
     this.recent.set(address, times);
     this.today += 1;
+    this.kept?.save({ day: this.day, today: this.today });
     return null;
   }
 

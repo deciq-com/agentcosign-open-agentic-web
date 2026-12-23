@@ -12,8 +12,8 @@ permissions: {}
 
 env:
   # Change both when the sites move to their own host names.
-  STORE: https://d1vv5qznfqmd2x.cloudfront.net
-  BUYER: https://d39mn93jbyi6ee.cloudfront.net
+  STORE: https://agentcosign-store.first-call.workers.dev
+  BUYER: https://agentcosign-buyer.first-call.workers.dev
 
 jobs:
   check:

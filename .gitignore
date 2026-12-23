@@ -22,3 +22,7 @@ __pycache__/
 
 # Ids of the products created in a private Shopify store by tools/create_dock_fixtures.py
 /store/shopify-fixtures.json
+
+# Wrangler, the Cloudflare tool
+.wrangler/
+.dev.vars

@@ -8,6 +8,9 @@ import { readFile } from "node:fs/promises";
 export const SPEC_KEYS = ["host_port", "video_outputs", "max_displays_4k60", "power_delivery_w"];
 const INTEGER_SPECS = new Set(["video_outputs", "max_displays_4k60", "power_delivery_w"]);
 
+// The Shopify collection that holds the demo products.
+export const COLLECTION = "oaw-docks-demo";
+
 const COLLECTION_QUERY = `query($handle: String!) {
   collectionByHandle(handle: $handle) {
     products(first: 50) { nodes {
@@ -27,7 +30,7 @@ export class ShopifyCatalog {
    * :param config: domain, clientId, clientSecret, apiVersion and the collection handle.
    * :param fetchImpl: The fetch to use, replaced in tests.
    */
-  constructor({ domain, clientId, clientSecret, apiVersion, collection }, fetchImpl = fetch) {
+  constructor({ domain, clientId, clientSecret, apiVersion, collection }, fetchImpl = (...args) => fetch(...args)) {
     this.domain = domain;
     this.clientId = clientId;
     this.clientSecret = clientSecret;

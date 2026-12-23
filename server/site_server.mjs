@@ -7,6 +7,7 @@ import { readFile } from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
 import { ModelRelay } from "./model_relay.mjs";
+import { siteRoutes } from "./site_routes.mjs";
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -18,7 +19,7 @@ const TYPES = {
 };
 
 // Sources and server code that live in a site folder and are not part of the site.
-const PRIVATE = /^\/(server|catalog|tools|visits)\.mjs$|\.template(\.json)?$|\.sample\.json$|shopify-fixtures\.json$|\/tests\//;
+const PRIVATE = /^\/(server|catalog|routes|tools|visits)\.mjs$|\.template(\.json)?$|\.sample\.json$|shopify-fixtures\.json$|seed-visits\.json$|\/tests\//;
 
 /**
  * Read a command-line option's value.
@@ -26,29 +27,6 @@ const PRIVATE = /^\/(server|catalog|tools|visits)\.mjs$|\.template(\.json)?$|\.s
 export function option(name, fallback) {
   const at = process.argv.indexOf(name);
   return at >= 0 ? process.argv[at + 1] : fallback;
-}
-
-export async function readBody(request, limit = 1_000_000) {
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of request) {
-    size += chunk.length;
-    if (size > limit) throw new Error("body too large");
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks).toString("utf8");
-}
-
-/**
- * The visitor's address, for rate limits.
- *
- * Behind the CDN, the proxy passes on the CDN's X-Forwarded-For, whose last entry is the
- * address the CDN saw; earlier entries come from the client and can be anything. Without a
- * CDN the proxy sets the header to the one address it saw.
- */
-export function clientAddress(request) {
-  const forwarded = String(request.headers["x-forwarded-for"] || "").split(",").map((part) => part.trim()).filter(Boolean);
-  return forwarded.at(-1) || request.socket.remoteAddress || "";
 }
 
 /**
@@ -87,41 +65,12 @@ export function startSite({ root, port, name, publicFiles, relay, routes }) {
     try {
       if (routes && await routes(request, url, send, entry)) return;
 
-      if (url.pathname === "/site-config.json" && request.method === "GET") {
-        // What the page needs to know to offer the site-funded model.
-        const config = relay.funded ? { funded: true, model_relay: "/llm/v1", model: relay.model } : { funded: false };
-        return send(200, { "Content-Type": TYPES[".json"] }, JSON.stringify(config));
-      }
-
-      // For an uptime monitor: 200 while a visitor can use the site-funded model, else 503.
-      if (url.pathname === "/health" && request.method === "GET") {
-        const health = await relay.health();
-        return send(health.ok ? 200 : 503, { "Content-Type": TYPES[".json"] }, JSON.stringify(health));
-      }
-
-      // The runtime's settings panel asks the router which models it has.
-      if (url.pathname === "/llm/v1/models" && request.method === "GET") {
-        const models = relay.funded ? [{ id: relay.model, object: "model" }] : [];
-        return send(200, { "Content-Type": TYPES[".json"] }, JSON.stringify({ object: "list", data: models }));
-      }
-
-      if (url.pathname === "/llm/v1/chat/completions") {
-        if (request.method !== "POST") return send(405, { Allow: "POST" });
-        // Same-origin pages only: the relay sends no CORS headers, and a browser on another
-        // origin names itself here.
-        const origin = request.headers.origin;
-        if (origin && new URL(origin).host !== request.headers.host) return send(403);
-        const address = clientAddress(request);
-        let body;
-        try { body = await readBody(request); } catch { return send(413); }
-        const reply = await relay.handle(body, address);
-        if (!reply.stream) return send(reply.status, reply.headers, reply.body);
+      if (await siteRoutes(request, url, send, relay, async (reply) => {
         response.writeHead(reply.status, { "Cache-Control": "no-store", ...reply.headers });
         for await (const chunk of reply.stream) response.write(chunk);
         response.end();
         if (logFile) appendFileSync(logFile, JSON.stringify({ ...entry, status: reply.status }) + "\n");
-        return;
-      }
+      })) return;
 
       if (request.method !== "GET") return send(405, { Allow: "GET" });
       const relative = url.pathname.endsWith("/") ? `${url.pathname}index.html` : url.pathname;

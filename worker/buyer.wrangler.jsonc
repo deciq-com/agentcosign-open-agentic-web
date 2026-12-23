@@ -1,0 +1,20 @@
+{
+  "name": "agentcosign-buyer",
+  "main": "buyer.mjs",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "../buyer",
+    "binding": "ASSETS",
+    // Serve files under their exact names, without redirects.
+    "html_handling": "none"
+  },
+  "durable_objects": { "bindings": [{ "name": "SITE", "class_name": "Site" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Site"] }],
+  "vars": {
+    "MODEL_RELAY_UPSTREAM": "https://api.otari.ai/api/v1",
+    "MODEL_RELAY_MODEL": "alibaba/qwen3.8-flash",
+    "MODEL_RELAY_DAILY_LIMIT": "3000"
+  },
+  "observability": { "enabled": true }
+}

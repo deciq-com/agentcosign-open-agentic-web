@@ -102,19 +102,20 @@ export function compatibility(product, need) {
 }
 
 /**
- * Runs the store's tools over a catalog. Quotes and orders live in memory.
+ * Runs the store's tools over a catalog. Quotes and orders live in memory unless the host
+ * passes its own Map-like stores.
  */
 export class StoreTools {
   /**
    * :param catalog: An object with listProducts().
    * :param now: Returns the current time, replaced in tests.
    */
-  constructor(catalog, now = () => new Date(), signer = receiptSigner()) {
+  constructor(catalog, now = () => new Date(), signer = receiptSigner(), { quotes = new Map(), orders = new Map() } = {}) {
     this.catalog = catalog;
     this.now = now;
     this.signer = signer;
-    this.quotes = new Map();
-    this.orders = new Map();
+    this.quotes = quotes;
+    this.orders = orders;
   }
 
   async product(id) {

@@ -166,9 +166,10 @@ export class VisitBook {
    * :param options: dataDir (optional folder for the two files), toolNames (the store's own
    *     tools; only their answers are cosigned), keep (most visits kept), perHour (shares
    *     accepted from one address per hour), totalPerHour (from all addresses), now (clock,
-   *     for tests).
+   *     for tests), and state: a host's own storage in place of dataDir, with served (a
+   *     Map-like count per answer hash), loadVisits() and saveVisit(visit, keptIds).
    */
-  constructor({ dataDir = "", toolNames, keep = 300, perHour = 20, totalPerHour = 300, now = () => Date.now() }) {
+  constructor({ dataDir = "", toolNames, keep = 300, perHour = 20, totalPerHour = 300, now = () => Date.now(), state = null }) {
     this.toolNames = new Set(toolNames);
     this.keep = keep;
     this.perHour = perHour;
@@ -176,11 +177,13 @@ export class VisitBook {
     this.lastHour = [];
     this.fileLines = 0;
     this.now = now;
-    this.served = new Map(); // answer hash -> times served
+    this.served = state?.served ?? new Map(); // answer hash -> times served
     this.claimed = new Map(); // answer hash -> times claimed by an accepted visit
     this.visits = [];
     this.recent = new Map(); // address -> share times in the last hour
     this.files = null;
+    this.state = state;
+    if (state) for (const visit of state.loadVisits()) this.remember(visit);
     if (dataDir) {
       mkdirSync(dataDir, { recursive: true });
       this.files = { served: path.join(dataDir, "served.jsonl"), visits: path.join(dataDir, "visits.jsonl") };
@@ -294,6 +297,7 @@ export class VisitBook {
       trajectory: kept,
     };
     this.remember(visit);
+    this.state?.saveVisit(visit, this.visits.map((v) => v.visit_id));
     if (this.files) {
       append(this.files.visits, visit);
       this.fileLines += 1;
