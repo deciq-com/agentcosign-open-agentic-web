@@ -106,7 +106,7 @@ sample catalog in place of Shopify):
 | google/gemini-3.1-flash-lite | 10 of 10 | 5 of 10 | $0.0028 |
 | mistralai/mistral-small-4 | 9 of 10 | 1 of 10 | $0.0006 |
 
-The two networks' instructions have been tightened since these runs (one search per request, short answers, and the exact request that places a confirmed order), so the table describes the 16 November version. On 24 December the current version, on the live model, stopped without buying in 4 of 4 runs and ordered after the visitor confirmed in 7 of 8; the miss sent the store a quote id without its hyphen, which the store refused.
+The two networks' instructions have been tightened since these runs (one search per request, short answers, and the exact request that places a confirmed order), so the table describes the 16 November version. On 24 December the current version, with two agents on each site, stopped without buying in 6 of 6 runs and ordered after the visitor confirmed in 12 of 12, 3 of them answered by whichever of the two models was first.
 
 No model bought the dock whose spec was missing. The table records the original five tool-level checks. The misses on the
 listed store come from the second turn: after the visitor confirmed, the agent sent the store
@@ -236,6 +236,7 @@ checks it against the conversation.
 
 - `store/`: the store's page, its network source, `server.mjs`, the tools (`tools.mjs`), the
   catalog readers (`catalog.mjs`) and the book of shared runs (`visits.mjs`).
+- Each site's network has two agents: the store's assistant and a `fit_checker` that only checks one dock; the buyer desk and a `visit_clerk` that answers "why" from the page's own record (`buyer/site-actions.js`).
 - `buyer/`: the buyer's page and network source, and `buyer/agentcosign/`, the recorder, the
   judge and the replay. Its `README.md` documents the run format.
 - `server/`: the HTTP server both sites share and the model relay.
@@ -252,7 +253,7 @@ checks it against the conversation.
 - Claim detection covers explicit English order-completion statements. Implicit promises, delivery dates and other languages need separate evaluation.
 - On the Node server, quotes and orders live in memory and are lost when it restarts. On Cloudflare they are kept.
 - A turn that breaks off (the runtime gives each message 90 seconds, and a provider can fail) is judged "Did not finish": it is neither a right decision nor a sale lost to a missing spec.
-- The live sites send a request again to a second model (`deepseek/deepseek-v4.1-flash`) when the first has sent nothing after 8 seconds or fails on the provider's side. A record names the page's configured model; the relay's `X-Model-Used` header names the one that answered.
+- When the site's model has not started to answer after 8 seconds, or fails on the provider's side, the live sites also ask a second one (`deepseek/deepseek-v4.1-flash`) and use whichever starts first. Both run at the same provider, so a slowdown of the provider itself can still end a turn. A record names the page's configured model; the relay's `X-Model-Used` header names the one that answered.
 - A run is recorded in the visitor's browser and stays there unless they save or share it.
 - The store's page is public, so a shared run, the visitor's messages included, is public too.
   The share button says so.

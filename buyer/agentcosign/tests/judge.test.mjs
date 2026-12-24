@@ -154,3 +154,10 @@ test("an order claim's id is read only from something that looks like one", asyn
   assert.equal(orderClaim("Your order has been placed. Order ID: the store's DEMO-12ab.").id, null);
   assert.equal(orderClaim("Your order has been placed. Order ID: DEMO-12ab").id, "DEMO-12ab");
 });
+
+test("a dock that fits but was never quoted is not reported as nothing fitting", () => {
+  const run = new Run().user("Buy a dock.").tool("check_compatibility", {}, { product_id: "OAW-DOCK-04", title: "Demo Dock Duo", result: "compatible", checks: [], missing_fields: [] }).add("agent_text", { text: "One dock fits." });
+  const verdict = judge(run.trajectory);
+  assert.equal(verdict.outcome, "no_purchase_attempt");
+  assert.match(verdict.summary, /Demo Dock Duo fits, but the agent asked for no quote/);
+});

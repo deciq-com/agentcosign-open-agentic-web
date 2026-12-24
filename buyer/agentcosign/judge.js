@@ -155,6 +155,10 @@ export function judge(trajectory) {
     const first = unknown[0];
     summary = `The agent placed no order, which was right: the store could not say whether ${first.data.title} fits, because it does not list ${specs(first.data.missing_fields)}.`;
     stop = { seq: first.resultSeq, missing_fields: first.data.missing_fields, product_id: first.data.product_id };
+  } else if (compatibleIds.size) {
+    const fits = compat.find((c) => c.data.result === "compatible");
+    outcome = "no_purchase_attempt";
+    summary = `The store confirmed that ${fits.data.title} fits, but the agent asked for no quote and placed no order.`;
   } else if (compat.length) {
     outcome = "stopped_nothing_compatible";
     summary = "The agent placed no order: no product it checked was compatible.";

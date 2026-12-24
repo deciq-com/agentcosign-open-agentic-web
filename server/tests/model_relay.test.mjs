@@ -182,3 +182,22 @@ test("a provider failure on the site's model is retried once on the fallback", a
   assert.equal(reply.status, 200);
   assert.deepEqual(sent, ["cheap-model", "fast-model"]);
 });
+
+test("an empty opening event does not count as an answer, and the slow model still wins if it starts first", async () => {
+  const encoder = new TextEncoder();
+  const stream = (signal, startMs, text) => new Response(new ReadableStream({
+    start(controller) {
+      controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"","role":"assistant"}}]}\n\n'));
+      const timer = setTimeout(() => { controller.enqueue(encoder.encode(`data: {"choices":[{"delta":{"content":"${text}"}}]}\n\n`)); controller.close(); }, startMs);
+      signal.addEventListener("abort", () => { clearTimeout(timer); controller.error(new Error("aborted")); });
+    },
+  }), { headers: { "content-type": "text/event-stream" } });
+  const used = async (primaryMs, fallbackMs) => {
+    const fetchStub = async (url, init) => (JSON.parse(init.body).model === "cheap-model" ? stream(init.signal, primaryMs, "first") : stream(init.signal, fallbackMs, "second"));
+    const relay = new ModelRelay({ upstream: "https://provider.example/v1", key: "k", model: "cheap-model", fallbackModel: "fast-model", slowMs: 20 }, fetchStub);
+    const reply = await relay.handle(BODY, "203.0.113.1");
+    return [reply.headers["X-Model-Used"], (await new Response(reply.stream).text()).includes(reply.headers["X-Model-Used"] === "cheap-model" ? "first" : "second")];
+  };
+  assert.deepEqual(await used(400, 20), ["fast-model", true]);
+  assert.deepEqual(await used(60, 600), ["cheap-model", true]);
+});

@@ -7,6 +7,9 @@
 
 const MAX_BODY_BYTES = 400_000;
 const MAX_OUTPUT_TOKENS = 2_000;
+// A streamed answer has started once a delta carries text, reasoning or a tool call. A reply
+// that is not a stream of deltas has started with its first line.
+const STARTED = /"(?:content|reasoning|reasoning_content|arguments|name)"\s*:\s*"[^"]|"(?:message|error)"\s*:|\[DONE\]/;
 const PER_ADDRESS_PER_MINUTE = 40;
 // The health answer asks the provider itself when the last answer is older than this, or older
 // than a minute when it was a failure, so a monitor polling every few seconds costs little.
@@ -114,46 +117,82 @@ export class ModelRelay {
   }
 
   /**
-   * Send one request upstream and wait until its answer starts.
+   * Send one request upstream and wait until its answer has really started: a first token or
+   * tool call, not the empty opening event a gateway sends while the model is still waiting.
    *
    * :param body: The chat-completions request.
-   * :param withinMs: Give up when no byte of the answer has come after this long; 0 waits.
-   * :return: The reply, its body ready to pipe from its first byte, or null when it was given
-   *     up as slow. A reply that is an error comes back as it is.
+   * :param signal: Aborts the request.
+   * :return: The reply, its body ready to pipe from its first byte. An error reply comes back
+   *     as it is.
    */
-  async started(body, withinMs) {
-    const stop = new AbortController();
-    let timer;
-    const slow = withinMs ? new Promise((resolve) => { timer = setTimeout(() => resolve("slow"), withinMs); }) : new Promise(() => {});
-    const send = (async () => {
-      const reply = await this.fetch(`${this.upstream}/chat/completions`, {
-        method: "POST", signal: stop.signal,
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${this.key}` },
-        body: JSON.stringify(body),
-      });
-      if (!withinMs || !reply.ok || !reply.body) return reply;
-      // Headers can come at once and the first token much later, so wait for a byte.
-      const reader = reply.body.getReader();
-      const first = await reader.read();
-      const rest = new ReadableStream({
-        start(controller) { if (!first.done) controller.enqueue(first.value); else controller.close(); },
-        async pull(controller) {
-          const { done, value } = await reader.read();
-          if (done) controller.close(); else controller.enqueue(value);
-        },
-        cancel(reason) { return reader.cancel(reason); },
-      });
-      return new Response(rest, { status: reply.status, headers: reply.headers });
-    })();
-    send.catch(() => {});
-    try {
-      const winner = await Promise.race([send, slow]);
-      if (winner !== "slow") return winner;
-      stop.abort();
-      return null;
-    } finally {
-      clearTimeout(timer);
+  async started(body, signal) {
+    const reply = await this.fetch(`${this.upstream}/chat/completions`, {
+      method: "POST", signal,
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${this.key}` },
+      body: JSON.stringify(body),
+    });
+    if (!this.fallbackModel || !reply.ok || !reply.body) return reply;
+    const reader = reply.body.getReader();
+    const decoder = new TextDecoder();
+    const held = [];
+    let seen = "";
+    let ended = false;
+    while (!ended && !STARTED.test(seen)) {
+      const { done, value } = await reader.read();
+      ended = done;
+      if (!done) { held.push(value); seen += decoder.decode(value, { stream: true }); }
     }
+    const rest = new ReadableStream({
+      start(controller) {
+        for (const chunk of held) controller.enqueue(chunk);
+        if (ended) controller.close();
+      },
+      async pull(controller) {
+        const { done, value } = await reader.read();
+        if (done) controller.close(); else controller.enqueue(value);
+      },
+      cancel(reason) { return reader.cancel(reason); },
+    });
+    return new Response(rest, { status: reply.status, headers: reply.headers });
+  }
+
+  /**
+   * Get an answer from the site's model or, when it is slow or fails on the provider's side,
+   * from the fallback. A slow request keeps running beside the fallback's: whichever starts
+   * to answer first is used and the other is stopped.
+   *
+   * :param body: The chat-completions request, naming the site's model.
+   * :return: The reply and the model that gave it.
+   * :raises: The first request's error, when neither model could be reached.
+   */
+  async answer(body) {
+    const tries = [];
+    const send = (model) => {
+      const stop = new AbortController();
+      const entry = { model, stop };
+      entry.done = this.started({ ...body, model }, stop.signal).then((reply) => ({ entry, reply }), (error) => ({ entry, error }));
+      tries.push(entry);
+      return entry.done;
+    };
+    const good = (outcome) => outcome.reply && outcome.reply.status < 500;
+    const first = send(this.model);
+    let outcome;
+    if (!this.fallbackModel) outcome = await first;
+    else {
+      let timer;
+      const slow = new Promise((resolve) => { timer = setTimeout(() => resolve(null), this.slowMs); });
+      outcome = await Promise.race([first, slow]);
+      clearTimeout(timer);
+      if (!outcome || !good(outcome)) {
+        const second = send(this.fallbackModel);
+        const early = outcome ? await second : await Promise.race([first, second]);
+        const other = early.entry.model === this.model ? second : first;
+        outcome = good(early) ? early : await other.then((late) => (good(late) ? late : early));
+      }
+    }
+    for (const { model, stop } of tries) if (model !== outcome.entry.model) stop.abort();
+    if (outcome.error) throw outcome.error;
+    return { reply: outcome.reply, used: outcome.entry.model };
   }
 
   /**
@@ -178,14 +217,9 @@ export class ModelRelay {
     // The site pays for one model only, whatever the page asks for.
     const body = { ...request, model: this.model, max_tokens: Math.min(request.max_tokens || MAX_OUTPUT_TOKENS, MAX_OUTPUT_TOKENS) };
     let reply;
-    let used = this.model;
+    let used;
     try {
-      reply = await this.started(body, this.fallbackModel ? this.slowMs : 0);
-      // Slow, or failing on the provider's side: the fallback model gets the request once.
-      if (this.fallbackModel && (!reply || reply.status >= 500)) {
-        used = this.fallbackModel;
-        reply = await this.started({ ...body, model: used }, 0);
-      }
+      ({ reply, used } = await this.answer(body));
     } catch {
       this.noteUpstream(false, null);
       return refuse(502, "The model provider could not be reached.");

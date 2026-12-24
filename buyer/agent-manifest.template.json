@@ -27,7 +27,13 @@
     "deny_origins": [],
     "note": "Calls only the partner sites in allowed_peers, after the visitor agrees."
   },
-  "effects": { "irreversible": ["mcp_confirm_demo_order"] },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["get_visit_record"]
+  },
+  "effects": { "read": ["website_get_visit_record"], "irreversible": ["mcp_confirm_demo_order"] },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
     "network": "buyer_desk",

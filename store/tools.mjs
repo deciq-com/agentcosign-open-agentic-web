@@ -162,7 +162,8 @@ export class StoreTools {
   }
 
   async confirm_demo_order(args) {
-    const quote = this.quotes.get(args.quote_id);
+    // An assistant can pass the id on without its hyphen or in lower case; it still names one quote.
+    const quote = this.quotes.get(String(args.quote_id).trim().toUpperCase().replace(/^Q-?(?=\d)/, "Q-"));
     if (!quote) throw new ToolInputError(`no quote with the id ${args.quote_id}; call prepare_order first`);
     if (args.confirmed_by_visitor !== true) {
       throw new ToolInputError("confirmed_by_visitor must be true: show the quote to the visitor and ask them first");

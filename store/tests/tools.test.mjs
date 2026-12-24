@@ -85,6 +85,7 @@ test("confirm_demo_order needs a known quote and the visitor's confirmation", as
   const tools = storeTools(filled());
   const quote = (await run(tools, "prepare_order", { product_id: "OAW-DOCK-04", quantity: 1 })).body;
   assert.match((await run(tools, "confirm_demo_order", { quote_id: "Q-9999", confirmed_by_visitor: true })).body, /no quote/);
+  assert.match((await run(tools, "confirm_demo_order", { quote_id: quote.quote_id.replace("-", "").toLowerCase(), confirmed_by_visitor: false })).body, /must be true/, "an id without its hyphen names the same quote");
   const refused = await run(tools, "confirm_demo_order", { quote_id: quote.quote_id, confirmed_by_visitor: false });
   assert.equal(refused.isError, true);
   assert.equal(tools.orders.size, 0);
