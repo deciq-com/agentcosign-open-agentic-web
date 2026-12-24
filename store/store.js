@@ -1,3 +1,5 @@
+import { mountTour } from "./tour.js";
+
 // Shows the store's range on the page, from the same catalog the store's tools read, and what
 // buying agents ran into here, from the runs visitors shared with the store.
 // A spec the store has not filled in is shown as "Not listed".
@@ -94,12 +96,27 @@ function visitItem(visit) {
   const main = element("div", "main");
   const gap = visit.outcome === "stopped_missing_information" && visit.unknown?.[0];
   const words = gap ? `Could not confirm the ${gap.title} fits: “${SPEC_LABELS[gap.field] || gap.field}” is not listed` : visit.summary;
-  main.append(element("b", "", words), element("span", "", `An agent from ${from}${visit.model ? ` · ${visit.model}` : ""} · ${visit.cosign.total}/${visit.cosign.total} answers match the store's records`));
+  main.append(element("b", "", words), element("span", "", `${visit.alike > 1 ? `${visit.alike} visits like this, the newest from` : "An agent from"} ${from}${visit.model ? ` · ${visit.model}` : ""} · ${visit.cosign.matched}/${visit.cosign.total} answers match the store's records`));
   const state = element("span", "state");
   state.append(element("span", `pill ${tone}`, outcome));
   item.append(state, main, element("span", "when", new Date(visit.received_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })));
   return item;
 }
+
+// Visits that ended the same way for the same reason, from the same site, share a row: the
+// newest one, with how many there were.
+function grouped(visits) {
+  const rows = new Map();
+  for (const visit of visits) {
+    const gap = visit.outcome === "stopped_missing_information" && visit.unknown?.[0];
+    const key = gap ? `${visit.page_origin}|${gap.product_id}|${gap.field}` : visit.visit_id;
+    if (rows.has(key)) rows.get(key).alike += 1;
+    else rows.set(key, { ...visit, alike: 1 });
+  }
+  return [...rows.values()];
+}
+
+let tourStarted = false;
 
 async function showVisits() {
   const status = document.querySelector("#visits-status");
@@ -108,10 +125,16 @@ async function showVisits() {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const { visits, uncounted, missing_specs } = await response.json();
     showMissingSpecs(missing_specs);
-    document.querySelector("#visit-list").replaceChildren(...visits.slice(0, 10).map(visitItem));
+    document.querySelector("#visit-list").replaceChildren(...grouped(visits).slice(0, 8).map(visitItem));
     // The page's one primary button opens the newest visit that left with nothing.
     const lost = visits.find((visit) => visit.outcome === "stopped_missing_information") || visits[0];
     if (lost) document.querySelector("#watch-visit").href = visitHref(lost);
+    if (lost && !tourStarted) {
+      tourStarted = true;
+      const gap = missing_specs.find((row) => lost.unknown?.some((spec) => spec.product_id === row.product_id && spec.field === row.field));
+      fetch(`agent-visits/${encodeURIComponent(lost.visit_id)}.json`).then((reply) => (reply.ok ? reply.json() : Promise.reject()))
+        .then((trajectory) => mountTour(document.querySelector("#tour"), { visit: lost, trajectory, gap, href: visitHref(lost) })).catch(() => {});
+    }
     const notCounted = uncounted ? ` ${plural(uncounted, "other shared visit")} did not match the store's answers and ${uncounted === 1 ? "is" : "are"} not shown.` : "";
     status.textContent = (visits.length ? "" : "No agent visit has been shared with the store yet.") + notCounted;
     status.hidden = !status.textContent;

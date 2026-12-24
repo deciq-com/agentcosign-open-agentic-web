@@ -1,10 +1,46 @@
 /* The store page's own layout. Colours, type, cards, buttons and pills come from
    agentcosign/skin.css. */
-.acs .masthead { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.acs .masthead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 4px 0; }
+.acs .masthead .head-links { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+
+/* The first screen: what it is on the left, one visit playing on the right. */
+.hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 16px; align-items: stretch; }
+.hero > .pitch { display: flex; flex-direction: column; }
+.pitch-note { margin-top: auto; padding-top: 16px; }
+@media (max-width: 900px) { .hero { grid-template-columns: minmax(0, 1fr); } }
+
+.tour-controls { display: inline-flex; align-items: center; gap: 12px; }
+.tour-controls button { min-width: 72px; }
+.tour-track { height: 2px; background: var(--border); }
+.tour-track span { display: block; height: 2px; width: 0; background: var(--text); }
+.acs .tour-steps > li { flex-wrap: nowrap; align-items: flex-start; gap: 12px; padding: 10px 16px; transition: opacity 0.4s ease; }
+.acs .tour-steps > li.todo { opacity: 0; }
+.acs .tour-steps > li.now { background: var(--surface-sunk); }
+.acs .tour-steps .state { flex: 0 0 104px; }
+.acs .tour-steps .main { flex: 1 1 0; }
+.acs .tour-steps .end { margin-left: auto; flex: none; }
+.tour-foot { padding: 10px 16px; border-top: 1px solid var(--border); }
+@media (max-width: 520px) {
+  .acs .tour-steps > li { flex-wrap: wrap; gap: 4px 12px; }
+  .acs .tour-steps .state { flex: 0 0 auto; }
+  .acs .tour-steps .main { flex: 1 1 100%; order: 3; }
+}
+@media (prefers-reduced-motion: reduce) { .acs .tour-steps > li { transition: none; } }
+
+/* How it works: four parts in the order a visit passes through them, joined by a line. */
+.flow-head { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
+.flow { margin-top: 12px; display: grid; gap: 14px; }
+.flow > li { position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 12px; align-items: start; }
+.flow .tile { grid-row: span 2; width: 36px; height: 36px; border: 1px solid var(--border); border-radius: var(--radius-inset); background: var(--surface-sunk); color: var(--text); display: grid; place-items: center; position: relative; z-index: 1; }
+.flow .tile svg { width: 18px; height: 18px; }
+.flow > li b { font-weight: 600; }
+.flow > li > span:last-child { color: var(--muted); }
+.flow > li + li::before { content: ""; position: absolute; left: 17.500px; top: -14px; height: 14px; border-left: 1px solid var(--border-strong); }
+.pitch .guide { margin-top: 16px; padding-top: 0; border-top: 0; }
 .acs main { display: grid; gap: 16px; min-width: 0; }
 .acs main > section { min-width: 0; }
 
-.pitch h1 { font: 600 32px/40px var(--sans); letter-spacing: -0.02em; max-width: 24ch; }
+.pitch h1 { font: 600 32px/40px var(--sans); letter-spacing: -0.02em; max-width: 20ch; }
 .pitch-body { margin-top: 12px; color: var(--muted); font-size: 16px; line-height: 24px; max-width: 64ch; }
 .pitch-actions { margin-top: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .guide { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }

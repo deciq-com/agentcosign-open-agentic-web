@@ -3,8 +3,9 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Demo Dock Store</title>
-    <meta name="description" content="A demo store that buying agents can shop, and that sees why an agent left without buying.">
+    <title>AgentCosign: see why a buying agent left your store</title>
+    <meta name="description" content="AgentCosign records what a buying agent did on your store, checks it against the answers your store gave, and shows you what cost the sale.">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23f6e9df'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='600' font-size='18' fill='%238a4b2a'%3EA%3C/text%3E%3C/svg%3E">
     <link rel="stylesheet" href="agentcosign/skin.css">
     <link rel="stylesheet" href="store.css">
     <link rel="stylesheet" href="assistant.css">
@@ -19,28 +20,68 @@
 
     <div class="page">
       <header class="masthead">
-        <span class="mark">D</span>
-        <span class="wordmark">Demo Dock Store</span>
+        <span class="mark agent">A</span>
+        <span class="wordmark">AgentCosign</span>
+        <span class="muted">The visit record for agent sites</span>
+        <nav class="head-links" aria-label="This demo">
+          <a href="#how-it-works">How it works</a>
+          <a data-demo-link="buyer" data-path="shop/" href="#" hidden>Try it on a real shop</a>
+        </nav>
       </header>
 
       <main>
-        <section class="card lead pitch" aria-labelledby="pitch-heading">
-          <h1 id="pitch-heading">An agent came here to buy a dock. It left with nothing.</h1>
-          <p class="pitch-body">A store never sees why a buying agent walks away. Here the shopper's agent records its visit, the store checks it against the answers it actually gave, and the spec that cost the sale shows up below.</p>
-          <p class="pitch-actions">
-            <a class="btn primary" id="watch-visit" href="#agent-visits">Watch the visit</a>
-            <a class="btn" data-demo-link="buyer" href="#" hidden>Send your own agent</a>
-            <a data-demo-link="buyer" data-path="agentcosign/orders.html" href="#" hidden>Did a store really place the order?</a>
-          </p>
-          <details class="guide" hidden>
-            <summary>Try it yourself in three steps</summary>
-            <ol>
-              <li><a data-demo-link="buyer" href="#">Open the Buyer Desk</a>, a buyer agent on another site. Select <b>Fill in the demo request</b>, then <b>Send</b>. When it asks to use this store's tools, select <b>Allow</b>.</li>
-              <li>When the agent has answered, select <b>Share this visit with the store</b> below its chat.</li>
-              <li>Come back here. The visit appears under <a href="#agent-visits">Agent visits</a> once its answers match what the store gave, and counts against the Demo Dock Duo's missing spec.</li>
+        <div class="hero">
+          <section class="card lead pitch" aria-labelledby="pitch-heading">
+            <h1 id="pitch-heading">An agent came here to buy a dock. It left with nothing.</h1>
+            <p class="pitch-body">A store never sees why a buying agent walks away. With AgentCosign the shopper's agent records its visit, the store checks that record against the answers it gave, and the store sees the one missing spec that cost the sale.</p>
+            <p class="pitch-actions">
+              <a class="btn primary" id="watch-visit" href="#agent-visits">Open the full visit</a>
+              <a class="btn" data-demo-link="buyer" href="#" hidden>Send your own agent</a>
+            </p>
+            <h2 class="flow-head" id="how-it-works">How it works</h2>
+            <ol class="flow">
+              <li>
+                <span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg></span>
+                <b>The shopper's agent</b>
+                <span>Runs in the shopper's browser, on another site, and calls your store.</span>
+              </li>
+              <li>
+                <span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1-4h14l1 4M4 9v10h16V9M4 9h16M9 19v-5h6v5"/></svg></span>
+                <b>Your store's tools</b>
+                <span>Answer from your catalogue. A spec you have not filled in comes back as unknown.</span>
+              </li>
+              <li>
+                <span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6"/></svg></span>
+                <b>The visit record</b>
+                <span>The shopper's page writes down every call and every answer, and the shopper can share it.</span>
+              </li>
+              <li>
+                <span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.500-7-10V6zM9 12l2 2 4-4"/></svg></span>
+                <b>Your store checks it</b>
+                <span>It keeps a record only when the answers match what it gave. Then it shows you what stopped the agent.</span>
+              </li>
             </ol>
-          </details>
-        </section>
+            <details class="guide" hidden>
+              <summary>Try the two-site demo yourself in three steps</summary>
+              <ol>
+                <li><a data-demo-link="buyer" href="#">Open the Buyer Desk</a>, a buyer agent on another site. Select <b>Fill in the demo request</b>, then <b>Send</b>. When it asks to use this store's tools, select <b>Allow</b>.</li>
+                <li>When the agent has answered, select <b>Share this visit with the store</b> below its chat.</li>
+                <li>Come back here. The visit appears under <a href="#agent-visits">Agent visits</a> once its answers match what the store gave, and counts against the Demo Dock Duo's missing spec.</li>
+              </ol>
+            </details>
+            <p class="pitch-note muted">This page is the store in the demo: Demo Dock Store, four fictional docks. <a data-demo-link="buyer" data-path="shop/" href="#" hidden>Or send the agent to a real shop.</a></p>
+          </section>
+
+          <section class="card flush tour" id="tour" aria-labelledby="tour-heading" hidden>
+            <div class="card-head">
+              <h2 id="tour-heading">One visit, replayed from its record</h2>
+              <span class="tour-controls"><span class="muted small" id="tour-clock"></span><button type="button" id="tour-toggle">Pause</button></span>
+            </div>
+            <div class="tour-track" aria-hidden="true"><span id="tour-bar"></span></div>
+            <ol class="rows tour-steps" id="tour-steps"></ol>
+            <p class="tour-foot muted small"><span id="tour-source"></span> <a id="tour-open" href="#agent-visits">Open the full record</a></p>
+          </section>
+        </div>
 
         <section id="agent-visits" class="card flush visits" aria-labelledby="visits-heading">
           <div class="card-head">
@@ -55,7 +96,7 @@
 
         <section aria-labelledby="range-heading">
           <div class="card-head">
-            <h2 id="range-heading">The range</h2>
+            <h2 id="range-heading">Demo Dock Store: the range</h2>
             <span class="muted small">What a person sees. Agents read the same catalogue through the store's tools.</span>
           </div>
           <p id="range-status" class="muted" role="status">Loading the products…</p>
