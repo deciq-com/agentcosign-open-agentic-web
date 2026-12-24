@@ -34,6 +34,10 @@ def run_turn(page: Page, text: str, turn: int, decision: str) -> None:
         button = page.query_selector(f'.ns-consent .ns-consent-actions button[data-d="{decision}"]')
         if button:
             button.click()
+        # The page's own card before an order is placed.
+        confirm = page.get_by_role("button", name="Confirm actions" if decision == "allow" else "Cancel", exact=True)
+        if confirm.count() and confirm.first.is_visible():
+            confirm.first.click()
         page.wait_for_timeout(250)
         waited += 250
         if waited > TURN_TIMEOUT_MS:

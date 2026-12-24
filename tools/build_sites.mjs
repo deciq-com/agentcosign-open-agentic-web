@@ -58,7 +58,7 @@ execFileSync(process.execPath, [
 ], { stdio: "inherit" });
 const replayCopy = path.join(ROOT, "store", "agentcosign");
 await rm(replayCopy, { recursive: true, force: true });
-for (const file of ["receipt.js", "judge.js", "replay-view.js", "replay.css", "skin.css", "fonts.css", "fonts"]) {
+for (const file of ["receipt.js", "judge.js", "replay-view.js", "replay.css", "skin.css", "fonts.css", "fonts", "ask-first.js"]) {
   await cp(path.join(ROOT, "buyer", "agentcosign", file), path.join(replayCopy, file), { recursive: true });
 }
 console.log(`Built both sites for the store at ${storeOrigin} and the buyer at ${buyerOrigin}.`);

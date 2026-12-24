@@ -27,6 +27,7 @@
     "deny_origins": [],
     "note": "Calls only the partner sites in allowed_peers, after the visitor agrees."
   },
+  "effects": { "irreversible": ["mcp_confirm_demo_order"] },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
     "network": "buyer_desk",

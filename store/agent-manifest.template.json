@@ -27,6 +27,7 @@
     "deny_origins": [],
     "note": "Calls only this store's own MCP server."
   },
+  "effects": { "irreversible": ["mcp_confirm_demo_order"] },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
     "network": "dock_store",

@@ -142,7 +142,7 @@ without Shopify and the first run ends with no order. For the second run, set
 `max_displays_4k60` of `OAW-DOCK-04` to `2` in that file and send the request again: the
 store reads the file on every call.
 
-Without a key, the four recorded runs open at http://localhost:8802/agentcosign/replay.html.
+Without a key, the recorded runs open at http://localhost:8802/agentcosign/replay.html.
 
 **The model.** In **AI model settings** on either page, paste a key for any OpenAI-compatible
 provider. To let visitors use the assistant without a key, give each server a provider key
@@ -222,7 +222,7 @@ checks it against the conversation.
 ## How a shared run reaches the store
 
 1. The store announces where it takes shared runs in `/.well-known/agentcosign.json`.
-2. When the visitor selects **Share this run with the store**, the buyer page posts that
+2. When the visitor selects **Share this visit with the store**, the buyer page posts that
    store's part of the run to that address, with a CORS preflight: the visitor's and the
    agent's words and the store's own calls and answers, without the model trace.
 3. The store keeps only those parts, judges the run again with the same judge, and checks each

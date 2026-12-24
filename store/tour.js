@@ -7,8 +7,9 @@ const OUTCOME_PILL = {
   ordered: ["Order placed", "pass"], quoted: ["Quoted, no order", "warn"], stopped_missing_information: ["Left with nothing", "fail"],
   stopped_nothing_compatible: ["Nothing fit", "neutral"], no_purchase_attempt: ["Did not try to buy", "neutral"], did_not_finish: ["Did not finish", "neutral"],
 };
-// The whole replay takes about this long, shared between its steps.
-const TOTAL_MS = 55_000;
+// Each step stays up this long before the next one joins it: long enough to read its first
+// line, short enough that the last step, what the store learned, is on screen within seconds.
+const STEP_MS = 2000;
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -98,7 +99,7 @@ export function mountTour(root, { visit, trajectory, gap, href }) {
   const toggle = root.querySelector("#tour-toggle");
   const bar = root.querySelector("#tour-bar");
   const time = root.querySelector("#tour-clock");
-  const stepMs = Math.min(9000, Math.max(5000, TOTAL_MS / steps.length));
+  const stepMs = STEP_MS;
   const total = stepMs * steps.length;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 

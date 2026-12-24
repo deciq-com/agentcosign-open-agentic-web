@@ -1,4 +1,5 @@
 // Boots the browser runtime in this page's assistant section.
+import { askBefore } from "./agentcosign/ask-first.js";
 
 // When the site funds the model and the visitor has no setup of their own, point the runtime
 // at the site's relay. The placeholder stands where a key would: the relay holds the real one.
@@ -19,6 +20,8 @@ try {
     sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
     ...(await modelOptions()),
   });
+  // The page asks before an order is placed, whatever the model decides.
+  askBefore(booted.engine, { confirm_demo_order: "Place this simulated order. Nothing is charged or shipped." });
   window.assistantEngine = booted.engine;
   const needsKey = !booted.engine.byokKey || booted.engine.byokKey === "demo";
   status.textContent = needsKey

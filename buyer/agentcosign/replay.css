@@ -5,8 +5,8 @@
 body.replay-page { margin: 0; background: var(--bg); }
 .acs-replay { display: grid; gap: 16px; }
 .acs-replay section { min-width: 0; }
-.picker { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-end; color: var(--muted); font-size: 12px; line-height: 16px; }
-.picker label { display: grid; gap: 4px; font-weight: 500; }
+.picker { min-width: 0; max-width: 100%; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-end; color: var(--muted); font-size: 12px; line-height: 16px; }
+.picker label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; font-weight: 500; min-width: 0; max-width: 100%; }
 .empty { color: var(--muted); }
 
 /* The outcome leads: its pills, the one-sentence summary, then the facts. */

@@ -1,6 +1,7 @@
 // Boots the browser runtime in this page's assistant section, records the visit, and shows
 // the run below the chat as it happens. The recorder is on window.agentcosignRecorder, so a
 // check can read the trajectory.
+import { askBefore } from "./agentcosign/ask-first.js";
 import { RunRecorder } from "./agentcosign/recorder.js";
 import { ReplayView } from "./agentcosign/replay-view.js";
 import { forStore, shareWith, storeOrigins } from "./agentcosign/share.js";
@@ -38,6 +39,8 @@ try {
     sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
     ...(await modelOptions()),
   });
+  // The page asks before an order is placed, whatever the model decides.
+  askBefore(booted.engine, { confirm_demo_order: "Place this simulated order at the store. Nothing is charged or shipped." });
   const recorder = RunRecorder.attach(booted.engine, { task: DEMO_TASK });
   window.agentcosignRecorder = recorder;
   const needsKey = !booted.engine.byokKey || booted.engine.byokKey === "demo";
