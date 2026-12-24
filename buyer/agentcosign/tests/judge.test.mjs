@@ -126,3 +126,31 @@ test("a missing spec is named in the store page's words, not by its field name",
   assert.match(verdict.summary, /does not list how many displays it runs at 4K 60 Hz\.$/);
   assert.doesNotMatch(verdict.summary + verdict.checks.map((c) => c.detail).join(" "), /max_displays_4k60/);
 });
+
+test("a turn that broke off is judged as not finished, not as a right decision", () => {
+  const run = new Run().user("Buy a dock.")
+    .tool("check_compatibility", { product_id: "OAW-DOCK-04" }, { product_id: "OAW-DOCK-04", title: "Demo Dock Duo", result: "unknown", checks: [], missing_fields: ["max_displays_4k60"] })
+    .add("turn_error", { message: "The agents did not finish within the 90 seconds each message gets. Try again." });
+  const verdict = judge(run.trajectory);
+  assert.equal(verdict.outcome, "did_not_finish");
+  assert.equal(verdict.verdict, "unfinished");
+  assert.equal(verdict.stop, null);
+  assert.equal(verdict.summary, "The agent did not finish: it did not finish within the 90 seconds each message gets. Before that, the store could not say whether Demo Dock Duo fits. No order was placed.");
+});
+
+test("a turn that broke off before any call is not finished either", () => {
+  const verdict = judge(new Run().user("Buy a dock.").add("turn_error", { message: "Network down" }).trajectory);
+  assert.equal(verdict.outcome, "did_not_finish");
+  assert.equal(verdict.summary, "The agent did not finish: network down. No order was placed.");
+});
+
+test("an earlier turn's error does not mark a run that then answered", () => {
+  const run = new Run().user("Buy a dock.").add("turn_error", { message: "Timeout." }).user("Try again.").add("agent_text", { text: "Nothing fits." });
+  assert.equal(judge(run.trajectory).outcome, "no_purchase_attempt");
+});
+
+test("an order claim's id is read only from something that looks like one", async () => {
+  const { orderClaim } = await import("../judge.js");
+  assert.equal(orderClaim("Your order has been placed. Order ID: the store's DEMO-12ab.").id, null);
+  assert.equal(orderClaim("Your order has been placed. Order ID: DEMO-12ab").id, "DEMO-12ab");
+});

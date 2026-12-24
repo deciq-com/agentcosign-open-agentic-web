@@ -39,6 +39,7 @@ export class Site {
     this.relay = new ModelRelay({
       upstream: env.MODEL_RELAY_UPSTREAM, key: env.MODEL_RELAY_KEY, model: env.MODEL_RELAY_MODEL,
       dailyLimit: Number(env.MODEL_RELAY_DAILY_LIMIT),
+      fallbackModel: env.MODEL_RELAY_FALLBACK_MODEL || "", slowMs: Number(env.MODEL_RELAY_SLOW_MS || 8000),
     }, undefined, undefined, { load: () => kv.get("relay-day"), save: (day) => kv.put("relay-day", day) });
     this.routes = null;
   }

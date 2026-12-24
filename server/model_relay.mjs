@@ -23,10 +23,14 @@ export class ModelRelay {
    * :param now: Returns the current time in milliseconds, replaced in tests.
    * :param kept: load() and save({ day, today }), for a host that restarts during the day.
    */
-  constructor({ upstream, key, model, dailyLimit = 3000 }, fetchImpl = (...args) => fetch(...args), now = Date.now, kept = null) {
+  constructor({ upstream, key, model, dailyLimit = 3000, fallbackModel = "", slowMs = 8000 }, fetchImpl = (...args) => fetch(...args), now = Date.now, kept = null) {
     this.upstream = String(upstream || "").replace(/\/$/, "");
     this.key = key || "";
     this.model = model;
+    // When the site's model has sent nothing after slowMs, the request is sent again to this
+    // one. A visitor's message gets 90 seconds in all, so a slow provider must not use them up.
+    this.fallbackModel = fallbackModel || "";
+    this.slowMs = slowMs;
     this.dailyLimit = dailyLimit;
     this.fetch = fetchImpl;
     this.now = now;
@@ -110,6 +114,49 @@ export class ModelRelay {
   }
 
   /**
+   * Send one request upstream and wait until its answer starts.
+   *
+   * :param body: The chat-completions request.
+   * :param withinMs: Give up when no byte of the answer has come after this long; 0 waits.
+   * :return: The reply, its body ready to pipe from its first byte, or null when it was given
+   *     up as slow. A reply that is an error comes back as it is.
+   */
+  async started(body, withinMs) {
+    const stop = new AbortController();
+    let timer;
+    const slow = withinMs ? new Promise((resolve) => { timer = setTimeout(() => resolve("slow"), withinMs); }) : new Promise(() => {});
+    const send = (async () => {
+      const reply = await this.fetch(`${this.upstream}/chat/completions`, {
+        method: "POST", signal: stop.signal,
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${this.key}` },
+        body: JSON.stringify(body),
+      });
+      if (!withinMs || !reply.ok || !reply.body) return reply;
+      // Headers can come at once and the first token much later, so wait for a byte.
+      const reader = reply.body.getReader();
+      const first = await reader.read();
+      const rest = new ReadableStream({
+        start(controller) { if (!first.done) controller.enqueue(first.value); else controller.close(); },
+        async pull(controller) {
+          const { done, value } = await reader.read();
+          if (done) controller.close(); else controller.enqueue(value);
+        },
+        cancel(reason) { return reader.cancel(reason); },
+      });
+      return new Response(rest, { status: reply.status, headers: reply.headers });
+    })();
+    send.catch(() => {});
+    try {
+      const winner = await Promise.race([send, slow]);
+      if (winner !== "slow") return winner;
+      stop.abort();
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /**
    * Answer one POST to the relay.
    *
    * :param bodyText: The request body as sent by the page.
@@ -131,12 +178,14 @@ export class ModelRelay {
     // The site pays for one model only, whatever the page asks for.
     const body = { ...request, model: this.model, max_tokens: Math.min(request.max_tokens || MAX_OUTPUT_TOKENS, MAX_OUTPUT_TOKENS) };
     let reply;
+    let used = this.model;
     try {
-      reply = await this.fetch(`${this.upstream}/chat/completions`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${this.key}` },
-        body: JSON.stringify(body),
-      });
+      reply = await this.started(body, this.fallbackModel ? this.slowMs : 0);
+      // Slow, or failing on the provider's side: the fallback model gets the request once.
+      if (this.fallbackModel && (!reply || reply.status >= 500)) {
+        used = this.fallbackModel;
+        reply = await this.started({ ...body, model: used }, 0);
+      }
     } catch {
       this.noteUpstream(false, null);
       return refuse(502, "The model provider could not be reached.");
@@ -148,7 +197,8 @@ export class ModelRelay {
       // Pass on the status, not the provider's text, which can name the account.
       return refuse(reply.status === 429 ? 429 : 502, `The model provider answered with HTTP ${reply.status}.`);
     }
-    const headers = { "Content-Type": reply.headers.get("content-type") || "application/json" };
+    // Which model answered: the site's, or its fallback when that one was slow.
+    const headers = { "Content-Type": reply.headers.get("content-type") || "application/json", "X-Model-Used": used };
     // Otari's id for the request, by which the site's operator can look up what it cost.
     const requestId = reply.headers.get("otari-request-id");
     if (requestId) headers["Otari-Request-ID"] = requestId;

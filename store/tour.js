@@ -5,7 +5,7 @@
 const SPEC_WORDS = { host_port: "Connects to", video_outputs: "Video outputs", max_displays_4k60: "Displays at 4K 60 Hz", power_delivery_w: "Power delivery" };
 const OUTCOME_PILL = {
   ordered: ["Order placed", "pass"], quoted: ["Quoted, no order", "warn"], stopped_missing_information: ["Left with nothing", "fail"],
-  stopped_nothing_compatible: ["Nothing fit", "neutral"], no_purchase_attempt: ["Did not try to buy", "neutral"],
+  stopped_nothing_compatible: ["Nothing fit", "neutral"], no_purchase_attempt: ["Did not try to buy", "neutral"], did_not_finish: ["Did not finish", "neutral"],
 };
 // The whole replay takes about this long, shared between its steps.
 const TOTAL_MS = 55_000;

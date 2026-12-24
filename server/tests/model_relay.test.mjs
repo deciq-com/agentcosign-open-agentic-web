@@ -138,3 +138,47 @@ test("health is not ok without a key or once today's budget is used", async () =
   for (const address of ["a", "b", "c"]) await r.handle(BODY, address);
   assert.deepEqual(await r.health(), { ok: false, reason: "today's model budget is used" });
 });
+
+test("a model that sends nothing in time is given up and the fallback answers", async () => {
+  const sent = [];
+  const fetchStub = (url, init) => {
+    const body = JSON.parse(init.body);
+    sent.push(body.model);
+    if (body.model === "cheap-model") {
+      // Headers at once, then no byte until the request is aborted.
+      const stalled = new ReadableStream({ start(controller) { init.signal.addEventListener("abort", () => controller.error(new Error("aborted"))); } });
+      return Promise.resolve(new Response(stalled, { headers: { "content-type": "text/event-stream" } }));
+    }
+    return Promise.resolve(new Response("data: fast\n\n", { headers: { "content-type": "text/event-stream" } }));
+  };
+  const relay = new ModelRelay({ upstream: "https://provider.example/v1", key: "k", model: "cheap-model", fallbackModel: "fast-model", slowMs: 20 }, fetchStub);
+  const reply = await relay.handle(BODY, "203.0.113.1");
+  assert.equal(reply.status, 200);
+  assert.deepEqual(sent, ["cheap-model", "fast-model"]);
+  assert.equal(reply.headers["X-Model-Used"], "fast-model");
+  assert.equal(await new Response(reply.stream).text(), "data: fast\n\n");
+});
+
+test("a model that answers in time is piped whole, from its first byte", async () => {
+  const fetchStub = async () => new Response(new ReadableStream({
+    start(controller) { controller.enqueue(new TextEncoder().encode("data: one\n\n")); },
+    pull(controller) { controller.enqueue(new TextEncoder().encode("data: two\n\n")); controller.close(); },
+  }), { headers: { "content-type": "text/event-stream" } });
+  const relay = new ModelRelay({ upstream: "https://provider.example/v1", key: "k", model: "cheap-model", fallbackModel: "fast-model", slowMs: 500 }, fetchStub);
+  const reply = await relay.handle(BODY, "203.0.113.1");
+  assert.equal(reply.headers["X-Model-Used"], "cheap-model");
+  assert.equal(await new Response(reply.stream).text(), "data: one\n\ndata: two\n\n");
+});
+
+test("a provider failure on the site's model is retried once on the fallback", async () => {
+  const sent = [];
+  const fetchStub = async (url, init) => {
+    const { model } = JSON.parse(init.body);
+    sent.push(model);
+    return model === "cheap-model" ? new Response("bad gateway", { status: 502 }) : new Response("data: ok\n\n", { headers: { "content-type": "text/event-stream" } });
+  };
+  const relay = new ModelRelay({ upstream: "https://provider.example/v1", key: "k", model: "cheap-model", fallbackModel: "fast-model" }, fetchStub);
+  const reply = await relay.handle(BODY, "203.0.113.1");
+  assert.equal(reply.status, 200);
+  assert.deepEqual(sent, ["cheap-model", "fast-model"]);
+});

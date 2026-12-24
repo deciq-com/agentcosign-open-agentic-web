@@ -27,6 +27,7 @@ const OUTCOMES = {
   stopped_missing_information: ["Left with nothing", "fail"],
   stopped_nothing_compatible: ["Nothing fit", "neutral"],
   no_purchase_attempt: ["Did not try to buy", "neutral"],
+  did_not_finish: ["Did not finish", "neutral"],
 };
 
 // The outline a product gets where it has no picture of its own.

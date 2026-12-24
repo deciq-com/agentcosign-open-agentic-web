@@ -42,6 +42,8 @@ export function relayFromEnvironment() {
     key: process.env[keyEnv],
     model: option("--relay-model", process.env.MODEL_RELAY_MODEL || "alibaba/qwen3.8-flash"),
     dailyLimit: Number(process.env.MODEL_RELAY_DAILY_LIMIT || 3000),
+    fallbackModel: option("--relay-fallback-model", process.env.MODEL_RELAY_FALLBACK_MODEL || ""),
+    slowMs: Number(process.env.MODEL_RELAY_SLOW_MS || 8000),
   });
 }
 

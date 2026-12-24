@@ -14,6 +14,8 @@
   "vars": {
     "MODEL_RELAY_UPSTREAM": "https://api.otari.ai/api/v1",
     "MODEL_RELAY_MODEL": "alibaba/qwen3.8-flash",
+    "MODEL_RELAY_FALLBACK_MODEL": "deepseek/deepseek-v4.1-flash",
+    "MODEL_RELAY_SLOW_MS": "8000",
     "MODEL_RELAY_DAILY_LIMIT": "3000"
   },
   "observability": { "enabled": true }

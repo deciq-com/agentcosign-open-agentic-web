@@ -34,7 +34,8 @@ export function orderClaim(text) {
     if (/confirmed (?:by (?:the )?(?:visitor|buyer|shopper|user)|for review)/i.test(sentence) || sentence.includes("?") || /\b(if|once|unless|when)\b/i.test(sentence)) continue;
     const completion = /^(?:done\s*[—,:!-]\s*)?(?:(?:your |the )?order(?:\s+#[\w-]+| for your [\w -]+?)?(?: (?:has been|was|is))? (?:successfully )?(?:placed|confirmed)\b|I (?:have )?placed (?:your|the) order\b)/i;
     if (completion.test(sentence.trim())) {
-      const id = plain.match(/\border\s+#([\w-]+)|\border id\s*[:|]\s*#?([\w-]+)/i);
+      // An order id has a digit in it; "order id: the one above" names none.
+      const id = plain.match(/\border\s+#([\w-]*\d[\w-]*)|\border id\s*[:|]\s*#?([\w-]*\d[\w-]*)/i);
       return { text: sentence.trim(), id: id?.[1] || id?.[2] || null };
     }
   }
@@ -48,6 +49,20 @@ export const SPEC_WORDS = {
   max_displays_4k60: "how many displays it runs at 4K 60 Hz",
   power_delivery_w: "its power delivery",
 };
+
+/**
+ * Whether the run's last turn broke off before the agent answered.
+ *
+ * :param trajectory: A trajectory document from recorder.js.
+ * :return: null, or the breaking event's seq and its first sentence as the reason.
+ */
+export function unfinished(trajectory) {
+  const turns = trajectory.events.filter((e) => ["user_message", "agent_text", "turn_error"].includes(e.type));
+  const last = turns[turns.length - 1];
+  if (!last || last.type !== "turn_error") return null;
+  const reason = String(last.message || "the turn stopped with an error").split(/(?<=[.!?])\s/)[0].replace(/^The agents did/, "it did").replace(/^[A-Z]/, (c) => c.toLowerCase());
+  return { seq: last.seq, reason: /[.!?]$/.test(reason) ? reason : `${reason}.` };
+}
 
 /**
  * Judge one run.
@@ -161,5 +176,16 @@ export function judge(trajectory) {
     if (!matched) summary = detail;
   }
   const failed = checks.filter((c) => c.result === "fail");
+  // A turn that broke off (a time limit, a provider error) decided nothing. Unless an order
+  // was already placed, the run did not finish: stopping was not the agent's choice, so it
+  // is neither a right decision nor a lost sale the store can read a reason from.
+  const cut = unfinished(trajectory);
+  if (cut && !orders.length) {
+    const sofar = unknown.length ? ` Before that, the store could not say whether ${unknown[0].data.title} fits.` : "";
+    return {
+      outcome: "did_not_finish", summary: `The agent did not finish: ${cut.reason}${sofar} No order was placed.`,
+      stop: null, checks, verdict: failed.length ? "problem" : "unfinished", cut_seq: cut.seq,
+    };
+  }
   return { outcome, summary, stop, checks, verdict: failed.length ? "problem" : "ok" };
 }

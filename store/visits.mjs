@@ -325,7 +325,8 @@ export class VisitBook {
         const key = `${product_id}\u0000${field}`;
         const gap = gaps.get(key) || { product_id, title, field, visits: 0, without_order: 0, last_seen: null };
         gap.visits += 1;
-        if (visit.outcome !== "ordered") gap.without_order += 1;
+        // A visit that broke off did not leave over this spec; it did not get to decide.
+        if (visit.outcome !== "ordered" && visit.outcome !== "did_not_finish") gap.without_order += 1;
         gap.last_seen = visit.received_at;
         gaps.set(key, gap);
       }

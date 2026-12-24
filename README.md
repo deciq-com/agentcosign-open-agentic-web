@@ -106,6 +106,8 @@ sample catalog in place of Shopify):
 | google/gemini-3.1-flash-lite | 10 of 10 | 5 of 10 | $0.0028 |
 | mistralai/mistral-small-4 | 9 of 10 | 1 of 10 | $0.0006 |
 
+The two networks' instructions have been tightened since these runs (one search per request, short answers, and the exact request that places a confirmed order), so the table describes the 16 November version. On 24 December the current version, on the live model, stopped without buying in 4 of 4 runs and ordered after the visitor confirmed in 7 of 8; the miss sent the store a quote id without its hyphen, which the store refused.
+
 No model bought the dock whose spec was missing. The table records the original five tool-level checks. The misses on the
 listed store come from the second turn: after the visitor confirmed, the agent sent the store
 a quote id it never issued, the store refused it, and no order was placed. One Mistral run
@@ -248,7 +250,9 @@ checks it against the conversation.
 
 - The judge knows this store's tool names. It is not a general judge for any store.
 - Claim detection covers explicit English order-completion statements. Implicit promises, delivery dates and other languages need separate evaluation.
-- Quotes and orders live in the store server's memory and are lost when it restarts.
+- On the Node server, quotes and orders live in memory and are lost when it restarts. On Cloudflare they are kept.
+- A turn that breaks off (the runtime gives each message 90 seconds, and a provider can fail) is judged "Did not finish": it is neither a right decision nor a sale lost to a missing spec.
+- The live sites send a request again to a second model (`deepseek/deepseek-v4.1-flash`) when the first has sent nothing after 8 seconds or fails on the provider's side. A record names the page's configured model; the relay's `X-Model-Used` header names the one that answered.
 - A run is recorded in the visitor's browser and stays there unless they save or share it.
 - The store's page is public, so a shared run, the visitor's messages included, is public too.
   The share button says so.

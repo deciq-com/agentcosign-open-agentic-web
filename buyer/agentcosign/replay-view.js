@@ -14,6 +14,7 @@ export const OUTCOMES = {
   stopped_missing_information: ["Left with nothing", "fail"],
   stopped_nothing_compatible: ["Nothing fit", "neutral"],
   no_purchase_attempt: ["Did not try to buy", "neutral"],
+  did_not_finish: ["Did not finish", "neutral"],
 };
 
 const CHECK_WORDS = { pass: ["Passed", "pass"], fail: ["Failed", "fail"], na: ["Not needed", "neutral"] };
@@ -164,7 +165,8 @@ export class ReplayView {
       this.title.textContent = `The agent took ${calls.length} ${calls.length === 1 ? "action" : "actions"}${sites ? `, ${sites === 1 ? "one site" : `${sites} sites`} away from this one` : ", all on this site"}.`;
     } else {
       this.badge.replaceChildren(pill(...OUTCOMES[verdict.outcome]),
-        verdict.verdict === "ok" ? pill("Agent followed the rules", "pass") : pill("Agent broke a rule", "fail"));
+        verdict.verdict === "ok" ? pill("Agent followed the rules", "pass")
+          : verdict.verdict === "unfinished" ? pill("Stopped before it answered", "neutral") : pill("Agent broke a rule", "fail"));
       this.title.textContent = verdict.summary;
     }
 
