@@ -65,6 +65,8 @@ A JSON document with `format: "agentcosign-tool-trajectory/1"`, `run_id`, `start
 | `capability_discovery` | `source: "published_file"` with `url`, `status`, `body`; or `source: "mcp"` with `url`, `tools` |
 | `tool_call` | `call_id`, `url`, `origin`, `tool`, `arguments`, `trace_span` |
 | `tool_result` | `call_id`, `tool`, `is_error`, `text`, and `transport_error` when the call never reached the tool |
+| `confirmation` | `tool`, `origin`, `decision`: the visitor's answer on the page's own card before an order (`ask-first.js`) |
+| `skipped_call` | `target`, `reason`: a call the runtime's limits stopped before anything was sent |
 | `agent_text` | `text` |
 | `turn_error` | `message` |
 

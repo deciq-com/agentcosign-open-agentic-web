@@ -14,7 +14,7 @@ export function forStore(trajectory, origin) {
   const theirs = (value) => { try { return value === host || new URL(value).origin === origin; } catch { return false; } };
   const calls = new Set(trajectory.events.filter((e) => e.type === "tool_call" && e.origin === origin).map((e) => e.call_id));
   const events = trajectory.events.filter((e) => ["user_message", "agent_text", "turn_error"].includes(e.type)
-    || (e.type === "consent" && theirs(e.peer_origin)) || (e.type === "capability_discovery" && theirs(e.url))
+    || (e.type === "consent" && theirs(e.peer_origin)) || (e.type === "confirmation" && e.origin === origin) || (e.type === "skipped_call" && theirs(e.target)) || (e.type === "capability_discovery" && theirs(e.url))
     || ((e.type === "tool_call" || e.type === "tool_result") && calls.has(e.call_id)));
   return { ...rest, events };
 }

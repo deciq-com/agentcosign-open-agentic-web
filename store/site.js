@@ -21,7 +21,7 @@ try {
     ...(await modelOptions()),
   });
   // The page asks before an order is placed, whatever the model decides.
-  askBefore(booted.engine, { confirm_demo_order: "Place this simulated order. Nothing is charged or shipped." });
+  askBefore(booted.engine, { confirm_demo_order: "Place this simulated order? Nothing is charged or shipped." });
   window.assistantEngine = booted.engine;
   const needsKey = !booted.engine.byokKey || booted.engine.byokKey === "demo";
   status.textContent = needsKey

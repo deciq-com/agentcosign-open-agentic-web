@@ -58,6 +58,7 @@ export class RunRecorder extends EventTarget {
     this.startedAt = new Date().toISOString();
     this.events = [];
     this.calls = 0;
+    this.answeredBy = new Set();
   }
 
   /**
@@ -72,6 +73,7 @@ export class RunRecorder extends EventTarget {
     recorder.wrapMcp();
     recorder.wrapActions();
     recorder.wrapFetch();
+    recorder.wrapNotes();
     return recorder;
   }
 
@@ -176,12 +178,28 @@ export class RunRecorder extends EventTarget {
     };
   }
 
+  // Two things happen without a call: the visitor answers the page's own card (ask-first.js),
+  // and the runtime refuses an agent a call over its limits. Both reach the runtime's trace.
+  wrapNotes() {
+    const trace = this.engine.trace;
+    if (typeof trace?.note !== "function") return;
+    const note = trace.note.bind(trace);
+    trace.note = (kind, fields = {}) => {
+      if (kind === "visitor_confirmation") this.add("confirmation", { tool: fields.tool, origin: fields.origin, decision: fields.decision });
+      else if (kind === "composition_limit") this.add("skipped_call", { target: String(fields.target || fields.agent || ""), reason: String(fields.reason || "") });
+      return note(kind, fields);
+    };
+  }
+
   // The runtime reads another site's network with the page's fetch. Keep a copy of each
   // published file from another origin, so the record holds what the agent was given.
   wrapFetch() {
     const pageFetch = window.fetch.bind(window);
     window.fetch = async (input, init) => {
       const response = await pageFetch(input, init);
+      // The site's relay may answer from its fallback model; its header names the one that did.
+      const answered = response.headers.get("x-model-used");
+      if (answered) this.answeredBy.add(answered);
       try {
         const url = new URL(typeof input === "string" ? input : input.url, location.href);
         const method = (init?.method || (typeof input === "object" && input.method) || "GET").toUpperCase();
@@ -219,7 +237,7 @@ export class RunRecorder extends EventTarget {
       exported_at: new Date().toISOString(),
       page_origin: location.origin,
       network: engine.top?.network?.name || null,
-      model: { router_host: routerHost, model: engine.modelOverride || engine.top?.network?.config?.llm_config?.model_name || null },
+      model: { router_host: routerHost, model: engine.modelOverride || engine.top?.network?.config?.llm_config?.model_name || null, ...(this.answeredBy.size ? { answered_by: [...this.answeredBy] } : {}) },
       task: this.task,
       events: this.events,
       // The runtime's own trace, without stream chunks: model calls, agent spans and timings.

@@ -48,7 +48,7 @@ try {
     ...(await modelOptions()),
   });
   // The page asks before an order is placed, whatever the model decides.
-  askBefore(booted.engine, { confirm_demo_order: "Place this simulated order at the store. Nothing is charged or shipped." });
+  askBefore(booted.engine, { confirm_demo_order: "Place this simulated order? Nothing is charged or shipped." });
   const recorder = RunRecorder.attach(booted.engine, { task: DEMO_TASK });
   window.agentcosignRecorder = recorder;
   const needsKey = !booted.engine.byokKey || booted.engine.byokKey === "demo";

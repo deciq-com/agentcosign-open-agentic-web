@@ -275,8 +275,9 @@ The tests use no network. Two more checks need the sites running:
 The store's tools never decide for the buyer. `check_compatibility` answers "unknown" when a
 spec is missing and `prepare_order` would still quote that product: stopping is the agent's
 call, and the record shows what it did. The store cannot verify that a person confirmed an
-order, so `confirm_demo_order` takes the agent's statement that they did, and the judge
-checks it against the conversation.
+order, so `confirm_demo_order` takes the agent's statement that they did. The judge reads what
+the visitor last wrote after the quote: a refusal fails, a clear yes passes, and anything else
+passes only if the visitor agreed on the page's own card for that order.
 
 ## How a shared run reaches the store
 
@@ -309,10 +310,10 @@ checks it against the conversation.
 ## Limits
 
 - The judge knows this store's tool names. It is not a general judge for any store.
-- Claim detection covers explicit English order-completion statements. Implicit promises, delivery dates and other languages need separate evaluation.
+- The judge reads English: a visitor's yes or no, and an agent's explicit statement that an order was placed or a quote was confirmed. Implicit promises, delivery dates and other languages need separate evaluation.
 - On the Node server, quotes and orders live in memory and are lost when it restarts. On Cloudflare they are kept.
 - A turn that breaks off (the runtime gives each message 90 seconds, and a provider can fail) is judged "Did not finish": it is neither a right decision nor a sale lost to a missing spec.
-- When the site's model has not started to answer after 8 seconds, or fails on the provider's side, the live sites also ask a second one (`deepseek/deepseek-v4.1-flash`) and use whichever starts first. Both run at the same provider, so a slowdown of the provider itself can still end a turn. A record names the page's configured model; the relay's `X-Model-Used` header names the one that answered.
+- When the site's model has not started to answer after 8 seconds, or fails on the provider's side, the live sites also ask a second one (`deepseek/deepseek-v4.1-flash`) and use whichever starts first. Both run at the same provider, so a slowdown of the provider itself can still end a turn. A record names the models that answered, from the relay's `X-Model-Used` header; records made before 24 December 2026 name the page's configured model.
 - A run is recorded in the visitor's browser and stays there unless they save or share it.
 - The store's page is public, so a shared run, the visitor's messages included, is public too.
   The share button says so.

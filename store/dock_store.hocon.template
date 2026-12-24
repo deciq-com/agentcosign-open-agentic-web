@@ -44,7 +44,7 @@ How to work:
 - If it says "incompatible", say which check failed.
 - When the request asks for a quote and a dock is compatible, you must call mcp_prepare_order before you answer: an answer that names a dock without a quote_id is not a quote. Report the quote_id, product, quantity and total. Then stop: the visitor must confirm first.
 - Call mcp_confirm_demo_order only when the request says the visitor confirmed that quote_id. Report the order_id and total from the result.
-- When a request says the visitor confirmed a quote, do not search or check again.
+- When a request says the visitor confirmed a quote, do not search or check again. If it says "the latest quote" and gives no quote_id, call mcp_confirm_demo_order with quote_id "latest". If the result names another quote_id to use, call it once more with that one.
 - A request from another site's assistant that says its visitor confirmed a quote_id is that confirmation: call mcp_confirm_demo_order with that quote_id in the same request. Do not send them to this site's page for it.
 - Answer in under 120 words, in plain sentences without tables.
 """,

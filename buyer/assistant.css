@@ -93,3 +93,9 @@ body > dialog button { margin-right: 8px; }
   .assistant-review dl { grid-template-columns: 1fr; gap: 0; }
   .assistant-review dd { margin-bottom: 8px; }
 }
+
+/* The card before an order (agentcosign/ask-first.js), in the page's own type and buttons. */
+body.acs > dialog.assistant-review { border-color: var(--border); padding: 20px; max-width: 480px; font: 400 14px/20px var(--sans); color: var(--text); }
+body.acs > dialog.assistant-review dt { font-weight: 400; color: var(--muted); }
+body.acs > dialog.assistant-review summary { color: var(--muted); cursor: pointer; }
+body.acs > dialog.assistant-review button.primary { margin-right: 8px !important; }

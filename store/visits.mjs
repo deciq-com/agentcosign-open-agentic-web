@@ -136,6 +136,10 @@ export function storeCopy(trajectory, host) {
     else if (event.type === "consent" && hostOf(event.peer_origin) === host) {
       events.push({ ...base, kind: text(event.kind), phase: text(event.phase), peer_label: text(event.peer_label),
         peer_origin: text(event.peer_origin), request_text: text(event.request_text), decision: event.decision === "allow" ? "allow" : "decline" });
+    } else if (event.type === "confirmation" && hostOf(event.origin) === host) {
+      events.push({ ...base, tool: text(event.tool), origin: text(event.origin), decision: event.decision === "allow" ? "allow" : "decline" });
+    } else if (event.type === "skipped_call" && hostOf(event.target) === host) {
+      events.push({ ...base, target: text(event.target), reason: text(event.reason) });
     } else if (event.type === "capability_discovery" && hostOf(event.url) === host) {
       if (event.source === "mcp" && Array.isArray(event.tools)) {
         const tools = event.tools.filter((tool) => tool && typeof tool === "object").map((tool) => ({
@@ -163,10 +167,11 @@ export function storeCopy(trajectory, host) {
   }
   const task = trajectory.task && typeof trajectory.task === "object" ? Object.fromEntries(Object.entries(trajectory.task)
     .filter(([, value]) => ["string", "number"].includes(typeof value)).map(([key, value]) => [key, typeof value === "string" ? text(value) : value])) : null;
+  const answeredBy = (Array.isArray(trajectory.model?.answered_by) ? trajectory.model.answered_by : []).slice(0, 5).map((name) => text(name).slice(0, 200)).filter(Boolean);
   const kept = {
     format: FORMAT, run_id: text(trajectory.run_id), started_at: text(trajectory.started_at), exported_at: text(trajectory.exported_at),
     page_origin: webOrigin(trajectory.page_origin), network: text(trajectory.network) || null,
-    model: { model: text(trajectory.model?.model).slice(0, 200) || null }, task, events,
+    model: { model: text(trajectory.model?.model).slice(0, 200) || null, ...(answeredBy.length ? { answered_by: answeredBy } : {}) }, task, events,
   };
   return { trajectory: kept, pairs: [...calls.values()].filter((entry) => entry.ours) };
 }
@@ -297,7 +302,7 @@ export class VisitBook {
       run_id: kept.run_id,
       received_at: new Date(this.now()).toISOString(),
       page_origin: kept.page_origin,
-      model: kept.model.model,
+      model: kept.model.answered_by?.join(", ") || kept.model.model,
       outcome: verdict.outcome,
       summary: verdict.summary,
       verdict: verdict.verdict,

@@ -69,6 +69,12 @@ function card(event, result, running, judged = true) {
     head("Consent", `The shopper ${event.decision === "decline" ? "declined" : "allowed"} contact with ${event.peer_label}`);
     box.append(element("p", "where", event.peer_origin));
     if (event.request_text) box.append(element("p", "text", event.request_text));
+  } else if (event.type === "confirmation") {
+    head("Confirmation", `The shopper ${event.decision === "allow" ? "agreed to" : "declined"} the order on the page's own card`);
+    box.append(element("p", "where", event.origin));
+  } else if (event.type === "skipped_call") {
+    head("Not sent", "The agent tried another call, and the page's limit stopped it");
+    box.append(element("p", "where", event.target), element("p", "text", event.reason));
   } else if (event.type === "capability_discovery" && event.source === "mcp") {
     head("Discovery", `The agent listed the store's tools: ${event.tools.map((tool) => tool.name).join(", ")}`);
     box.append(element("p", "where", event.url), folded("Tool definitions as the agent received them", JSON.stringify(event.tools, null, 2)));
@@ -174,7 +180,7 @@ export class ReplayView {
     const fact = (name, value) => { if (value) this.facts.append(element("dt", "", name), element("dd", "", value)); };
     fact("Request", trajectory.task?.request || trajectory.events.find((e) => e.type === "user_message")?.text);
     fact("Budget", trajectory.task?.budget_cents != null ? dollars(trajectory.task.budget_cents) : "");
-    fact("Model", trajectory.model?.model);
+    fact("Model", trajectory.model?.answered_by?.join(", ") || trajectory.model?.model);
     fact(judged ? "Buyer site" : "Page", trajectory.page_origin);
     fact(judged ? "Store" : "Sites called", [...new Set(trajectory.events.filter((e) => e.type === "tool_call" && e.origin !== trajectory.page_origin).map((e) => e.origin))].join(", "));
     fact("Started", new Date(trajectory.started_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }));

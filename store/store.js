@@ -93,7 +93,7 @@ function showMissingSpecs(gaps) {
     const item = element("li", "gap");
     const main = element("div", "main");
     main.append(element("b", "", `${gap.title}: ${label}`),
-      element("span", "", ` ${plural(gap.visits, "visit")} needed it, ${gap.without_order} left without an order`));
+      element("span", "", ` ${plural(gap.visits, "demo visit")} needed it, ${gap.without_order} left without an order`));
     const state = element("span", "state");
     state.append(element("span", gap.listed_now ? "pill pass" : "pill warn", gap.listed_now ? "Listed now" : "Not listed"));
     item.append(state, main);
@@ -134,7 +134,7 @@ function grouped(visits) {
   const rows = new Map();
   for (const visit of visits) {
     const gap = visit.outcome === "stopped_missing_information" && visit.unknown?.[0];
-    const key = gap ? `${visit.page_origin}|${gap.product_id}|${gap.field}` : visit.visit_id;
+    const key = gap ? `${visit.page_origin}|${gap.product_id}|${gap.field}` : visit.tried ? `${visit.page_origin}|${visit.tried.value}|${visit.outcome}` : visit.visit_id;
     if (rows.has(key)) rows.get(key).alike += 1;
     else rows.set(key, { ...visit, alike: 1 });
   }

@@ -35,7 +35,7 @@ def run_turn(page: Page, text: str, turn: int, decision: str) -> None:
         if button:
             button.click()
         # The page's own card before an order is placed.
-        confirm = page.get_by_role("button", name="Confirm actions" if decision == "allow" else "Cancel", exact=True)
+        confirm = page.get_by_role("button", name="Place the order" if decision == "allow" else "Do not order", exact=True)
         if confirm.count() and confirm.first.is_visible():
             confirm.first.click()
         page.wait_for_timeout(250)

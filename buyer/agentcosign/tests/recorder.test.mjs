@@ -59,3 +59,39 @@ test("an action the agent takes on the page itself is recorded as a call and its
   assert.equal(result.is_error, false);
   assert.deepEqual(JSON.parse(result.text), { action: "place_preview_call", status: "succeeded", result: { api_key: "[withheld]", placed: true } });
 });
+
+test("the visitor's answer on the order card, a call the limits stopped and the model that answered are recorded", async () => {
+  const { RunRecorder } = await import("../recorder.js");
+  const { askBefore, orderRows } = await import("../ask-first.js");
+  globalThis.location = { origin: "https://site.example", href: "https://site.example/" };
+  globalThis.window = { fetch: async () => new Response("", { headers: { "X-Model-Used": "fallback-model" } }) };
+  const sent = [];
+  const client = {
+    url: "https://store.example/mcp", listTools: async () => [],
+    callTool: async (name) => { sent.push(name); return JSON.stringify(name === "prepare_order" ? { quote_id: "Q-1", title: "Dock", quantity: 1, total_cents: 12900 } : { order_id: "D-1", quote_id: "Q-1" }); },
+  };
+  const engine = {
+    runTurn: async () => ({ text: "done" }), requestConsent: async () => "allow", resolveMcp: async () => client,
+    trace: { note() {}, export: () => ({ events: [] }) },
+  };
+  const answers = [false, true];
+  const cards = [];
+  askBefore(engine, { confirm_demo_order: "Place it?" }, async (card) => { cards.push(card); return answers.shift(); });
+  const recorder = RunRecorder.attach(engine);
+  const store = await engine.resolveMcp();
+  await store.callTool("prepare_order", {});
+  assert.match(await store.callTool("confirm_demo_order", { quote_id: "Q-1" }), /^MCP tool error: The visitor declined/);
+  await store.callTool("confirm_demo_order", { quote_id: "Q-1" });
+  assert.deepEqual(sent, ["prepare_order", "confirm_demo_order"]);
+  assert.deepEqual(cards[0].rows, [["Product", "Dock"], ["Quantity", "1"], ["Total", "$129.00"], ["Store", "store.example"], ["Quote", "Q-1"]]);
+  assert.match(orderRows(undefined, "Q-9", "https://store.example")[0][1], /has not seen this quote/);
+  // A mistyped quote is stopped with the right one named, and the visitor is not asked.
+  assert.match(await store.callTool("confirm_demo_order", { quote_id: "Q-21" }), /no quote Q-21 in this visit.*again now with quote_id Q-1:/);
+  assert.deepEqual([cards.length, sent.length], [2, 2]);
+  recorder.events.splice(-2);
+  engine.trace.note("composition_limit", { target: "https://store.example/dock_store", reason: "one call per message" });
+  await window.fetch("https://site.example/llm/v1/chat/completions", { method: "POST" });
+  assert.deepEqual(recorder.events.map((e) => e.type), ["tool_call", "tool_result", "tool_call", "confirmation", "tool_result", "tool_call", "confirmation", "tool_result", "skipped_call"]);
+  assert.deepEqual(recorder.events.filter((e) => e.type === "confirmation").map((e) => e.decision), ["decline", "allow"]);
+  assert.deepEqual(recorder.export().model.answered_by, ["fallback-model"]);
+});
