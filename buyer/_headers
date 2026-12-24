@@ -23,3 +23,5 @@
   Access-Control-Allow-Origin: *
 /shop/.well-known/*
   Access-Control-Allow-Origin: *
+/try/*
+  Access-Control-Allow-Origin: *

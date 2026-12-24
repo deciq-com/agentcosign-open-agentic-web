@@ -32,3 +32,5 @@ __pycache__/
 /buyer/shop/.well-known/
 /store/bridge/
 /buyer/bridge/
+/store/try/
+/buyer/try/

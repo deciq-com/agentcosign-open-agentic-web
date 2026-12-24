@@ -57,6 +57,29 @@ function plural(count, word) {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
+// The merchant's next step: send the same agent again with a value for the spec, before
+// publishing it, and how the newest visit with each value ended.
+function tryOut(gap) {
+  const box = element("div", "try");
+  box.append(element("span", "muted", "Send the agent again as if it were listed as"));
+  const values = element("span", "values");
+  for (const value of [1, 2]) {
+    const link = element("a", "btn", String(value));
+    link.href = `${buyerSite}/?try=${value}`;
+    link.setAttribute("aria-label", `Send the agent again with ${gap.title} listed as ${value}`);
+    values.append(link);
+  }
+  box.append(values);
+  for (const run of gap.tried || []) {
+    const [outcome, tone] = OUTCOMES[run.outcome] || [run.outcome, "neutral"];
+    const result = element("a", "result");
+    result.href = visitHref(run);
+    result.append(element("span", "", `Tried ${run.value}`), element("span", `pill ${tone}`, outcome));
+    box.append(result);
+  }
+  return box;
+}
+
 function showMissingSpecs(gaps) {
   const box = document.querySelector("#missing-specs");
   for (const note of document.querySelectorAll(".product .agent-note")) note.textContent = "";
@@ -74,6 +97,7 @@ function showMissingSpecs(gaps) {
     const state = element("span", "state");
     state.append(element("span", gap.listed_now ? "pill pass" : "pill warn", gap.listed_now ? "Listed now" : "Not listed"));
     item.append(state, main);
+    if (!gap.listed_now && gap.field === "max_displays_4k60" && buyerSite) item.append(tryOut(gap));
     list.append(item);
     const note = document.querySelector(`.product[data-product-id="${CSS.escape(gap.product_id)}"] .agent-note`);
     if (note) {
@@ -96,7 +120,7 @@ function visitItem(visit) {
   const [outcome, tone] = OUTCOMES[visit.outcome] || [visit.outcome, "neutral"];
   const main = element("div", "main");
   const gap = visit.outcome === "stopped_missing_information" && visit.unknown?.[0];
-  const words = gap ? `Could not confirm the ${gap.title} fits: “${SPEC_LABELS[gap.field] || gap.field}” is not listed` : visit.summary;
+  const words = visit.tried ? `Tried “${SPEC_LABELS[visit.tried.field]}: ${visit.tried.value}”. ${visit.summary.replace(/ simulated order DEMO-\S+/, " a simulated order")}` : gap ? `Could not confirm the ${gap.title} fits: “${SPEC_LABELS[gap.field] || gap.field}” is not listed` : visit.summary;
   main.append(element("b", "", words), element("span", "", `${visit.alike > 1 ? `${visit.alike} visits like this, the newest from` : "An agent from"} ${from}${visit.model ? ` · ${visit.model}` : ""} · ${visit.cosign.matched}/${visit.cosign.total} answers match the store's records`));
   const state = element("span", "state");
   state.append(element("span", `pill ${tone}`, outcome));
@@ -118,6 +142,7 @@ function grouped(visits) {
 }
 
 let tourStarted = false;
+let buyerSite = "";
 
 async function showVisits() {
   const status = document.querySelector("#visits-status");
@@ -128,7 +153,7 @@ async function showVisits() {
     showMissingSpecs(missing_specs);
     document.querySelector("#visit-list").replaceChildren(...grouped(visits).slice(0, 8).map(visitItem));
     // The page's one primary button opens the newest visit that left with nothing.
-    const lost = visits.find((visit) => visit.outcome === "stopped_missing_information") || visits[0];
+    const lost = visits.find((visit) => visit.outcome === "stopped_missing_information" && !visit.tried) || visits.find((visit) => !visit.tried);
     if (lost) document.querySelector("#watch-visit").href = visitHref(lost);
     if (lost && !tourStarted) {
       tourStarted = true;
@@ -149,7 +174,8 @@ document.querySelector("#network-url").textContent = `${location.origin}/dock_st
 document.querySelector("#mcp-url").textContent = `${location.origin}/mcp`;
 
 // The guide links to the buyer site, whose address the build writes; without it the guide stays hidden.
-fetch("demo-links.json").then((response) => response.ok ? response.json() : Promise.reject()).then((links) => {
+const linked = fetch("demo-links.json").then((response) => response.ok ? response.json() : Promise.reject()).then((links) => {
+  buyerSite = links.buyer;
   for (const link of document.querySelectorAll("[data-demo-link]")) {
     link.href = `${links[link.dataset.demoLink]}/${link.dataset.path || ""}`;
     link.hidden = false;
@@ -167,5 +193,6 @@ try {
 } catch {
   status.textContent = "The store could not load its products. Try again later.";
 }
+await linked;
 await showVisits();
 setInterval(showVisits, 10_000);

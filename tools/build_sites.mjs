@@ -10,9 +10,10 @@
 // Everything this writes is generated and ignored by git.
 
 import { execFileSync } from "node:child_process";
-import { cp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { DRAFT } from "../store/catalog.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const VENDOR = path.join(ROOT, "vendor", "agentify-website");
@@ -33,21 +34,35 @@ function originOption(name, fallback) {
 const storeOrigin = originOption("--store-origin", "http://127.0.0.1:8801");
 const buyerOrigin = originOption("--buyer-origin", "http://localhost:8802");
 
-async function fill(template, out) {
+// STORE_BASE is where the store's network and tools are read from: its origin, or a try-out below it.
+async function fill(template, out, storeBase) {
   const text = await readFile(template, "utf8");
-  await writeFile(out, text.replaceAll("{{STORE_ORIGIN}}", storeOrigin));
+  await writeFile(out, text.replaceAll("{{STORE_ORIGIN}}", storeOrigin).replaceAll("{{STORE_BASE}}", storeBase));
+}
+
+async function buildNetwork(site, out, network, storeBase) {
+  await fill(path.join(site, `${network}.hocon.template`), path.join(out, `${network}.hocon`), storeBase);
+  await fill(path.join(site, "agent-manifest.template.json"), path.join(out, "agent-manifest.json"), storeBase);
+  execFileSync(process.execPath, [
+    path.join(VENDOR, "scripts", "build_network.mjs"), path.join(out, `${network}.hocon`),
+    "--manifest", path.join(out, "agent-manifest.json"), "--runtime", path.join(site, "runtime"),
+  ], { stdio: "inherit" });
 }
 
 for (const { folder, network } of SITES) {
   const site = path.join(ROOT, folder);
   await rm(path.join(site, "runtime"), { recursive: true, force: true });
   await cp(path.join(VENDOR, "runtime"), path.join(site, "runtime"), { recursive: true });
-  await fill(path.join(site, `${network}.hocon.template`), path.join(site, `${network}.hocon`));
-  await fill(path.join(site, "agent-manifest.template.json"), path.join(site, "agent-manifest.json"));
-  execFileSync(process.execPath, [
-    path.join(VENDOR, "scripts", "build_network.mjs"), path.join(site, `${network}.hocon`),
-    "--manifest", path.join(site, "agent-manifest.json"), "--runtime", path.join(site, "runtime"),
-  ], { stdio: "inherit" });
+  await buildNetwork(site, site, network, storeOrigin);
+  // The same network once per value a merchant can try for the missing spec.
+  await rm(path.join(site, "try"), { recursive: true, force: true });
+  for (const value of DRAFT.values) {
+    const out = path.join(site, "try", String(value));
+    await mkdir(out, { recursive: true });
+    await cp(path.join(site, "links.json"), path.join(out, "links.json"));
+    if (folder === "buyer") await writeFile(path.join(out, "site-actions.js"), 'export { registerActions } from "../../site-actions.js";\n');
+    await buildNetwork(site, out, network, `${storeOrigin}/try/${value}`);
+  }
   // Each page's guide links to the other site.
   await writeFile(path.join(site, "demo-links.json"), JSON.stringify({ store: storeOrigin, buyer: buyerOrigin }) + "\n");
 }

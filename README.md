@@ -28,6 +28,33 @@ whose spec the store is missing; the visitor confirmed before the order; the ord
 the quote; the total is within the visitor's budget. A rule that a run never reaches, such as
 "order matches the quote" when nothing was ordered, is marked as not needed.
 
+## The problem, asked of real shops
+
+A shop's owner sees orders and abandoned carts. An agent that asks a question, gets "not
+specified" and leaves shows up in neither.
+
+On 24 December 2026 we asked real shops through the interface they publish for buying agents
+(UCP). We tried 18 shops picked by hand from brands that make laptop accessories. An agent
+could read 12 of them, and 10 of those sell docks. Each was asked about the first three docks
+its own search returned for "USB-C docking station that runs two 4K 60Hz displays":
+
+| Question | Shops that could not confirm a single one of the three |
+| --- | --- |
+| Can any of these run two monitors at 4K 60 Hz at the same time? | 4 of 10 |
+| Which of these can run two external displays at 4K 60 Hz at the same time from a USB-C (DisplayPort Alt Mode) laptop? | 7 of 10 |
+
+Each of the four said, of at least one dock that takes two 4K displays or several monitors, that its
+listing does not specify 60 Hz on two. That dock may well do it, and an agent still has to leave it.
+
+What this does not show: how common the gap is. It is ten shops, one need, asked once per
+question, read by hand, and each answer was written by the shop's own assistant from its
+listings. The shops are not named here because the point is the gap, not the brand. To ask any
+shops yourself (read-only, three calls to each):
+
+```shell
+node check/ask_shops.mjs example-shop.com another-shop.com
+```
+
 ## Did the store actually place the order?
 
 Open `/agentcosign/orders.html` on the buyer site. Two November 16 runs of the same model
@@ -58,7 +85,15 @@ displays, under 150 dollars. Let me review the order before you place it."
 | One dock is missing its "displays at 4K 60 Hz" spec | Checked the docks in budget, got "unknown" for the only one that might fit, placed no order and told the visitor which spec the store lacks | No order, and that was right: the one rule that applied passed |
 | The merchant fills in that one spec in Shopify | Checked the same dock as compatible, quoted $129, waited, and placed the simulated order after the visitor confirmed | Ordered: the four rules that applied passed |
 
-Between the two runs, the only change is one product field in the Shopify admin. The recorded
+**Try the fix before publishing it.** On the store's page, the missing spec has two buttons, 1
+and 2. Each sends the same agent, with the same request, to the store as if that value were
+listed. With 1 it should still leave, because the shopper needs two; with 2 it quotes the dock
+and orders after the visitor confirms. When the visit is shared, its result appears beside the
+missing spec. A try-out changes nothing in the catalog, and is never counted as a visit that
+needed the spec: the store hashes its answers with the value tried, so one cannot be passed off as
+the other. `/try/<value>/` on each site holds the copy of its network that does this.
+
+Between the two runs in the table, the only change is one product field in the Shopify admin. The recorded
 runs are in `buyer/runs/`, for Claude Sonnet 5.5 and DeepSeek V4.1 Flash.
 
 ## Send the agent to a real shop
@@ -77,6 +112,30 @@ the agent's reading of the shop's answer, shown beside that answer so the owner 
 
 The network is `buyer/shop/shop_visit.hocon`: a shopper agent and a clerk that asks the shop
 one question at a time. Its actions are in `buyer/shop/site-actions.js`.
+
+## Take a piece
+
+Each works without the rest. None needs a package installed.
+
+| If you | Use | How |
+| --- | --- | --- |
+| run a shop | [The shop visitor](https://agentcosign-buyer.first-call.workers.dev/shop/) | Type your shop's address and what a shopper needs. Nothing to install. |
+| run an agent site on the reference runtime | The visit record | One script tag, in the next section. |
+| want to know what several shops tell agents | `check/ask_shops.mjs` | `node check/ask_shops.mjs shop-a.com shop-b.com --search "..." --ask "..."` |
+| write an agent that reads shops | `buyer/agentcosign/ucp.js` | One module with no imports. `UcpShop.open(domain, profileUrl)`, then `call("search_catalog", { query })`. It refuses carts, checkouts and orders. |
+| run a store with an MCP server and want shared visits | `store/visits.mjs` | See below. |
+
+A store keeps shared visits with one object:
+
+```js
+const book = new VisitBook({ dataDir: "/private/visits", toolNames: ["check_compatibility", "prepare_order"] });
+book.recordServed(tool, args, result);              // after each tools/call you answer
+book.accept(trajectory, senderAddress, yourHost);   // for each run a visitor posts
+book.summary().missing_specs;                       // which missing spec stopped agents
+```
+
+Its judge knows a store by the tool names and answer shapes in `store/tools.mjs`, so a store with
+other tools must answer in those shapes for missing specs to be counted. `store/routes.mjs` shows the HTTP side.
 
 ## Add the record to your own agent site
 

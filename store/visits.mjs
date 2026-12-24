@@ -14,6 +14,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { judge } from "../buyer/agentcosign/judge.js";
+import { DRAFT } from "./catalog.mjs";
 
 const FORMAT = "agentcosign-tool-trajectory/1";
 
@@ -45,10 +46,19 @@ function canonical(value) {
 }
 
 /**
- * The key of one answer: the tool, its arguments and the text the agent got.
+ * The key of one answer: the tool, its arguments and the text the agent got, and for an
+ * answer from a merchant's try-out, the value tried.
  */
-export function answerHash(tool, args, text) {
-  return createHash("sha256").update(canonical([tool, args ?? {}, text])).digest("hex");
+export function answerHash(tool, args, text, draft = null) {
+  return createHash("sha256").update(canonical([tool, args ?? {}, text, ...(draft ? [draft] : [])])).digest("hex");
+}
+
+/**
+ * :param address: The path or URL of an MCP endpoint of this store.
+ * :return: The spec value being tried there, as text, or null for the store as it is.
+ */
+export function draftOf(address) {
+  return String(address).match(/^(?:https?:\/\/[^/]+)?\/try\/(\d+)\/mcp$/)?.[1] ?? null;
 }
 
 function readLines(file) {
@@ -200,8 +210,8 @@ export class VisitBook {
    * Note one answer the store's MCP server sent. A failed write is logged, never passed on to
    * the caller of the tool.
    */
-  recordServed(tool, args, result) {
-    const hash = answerHash(tool, args, agentText(result));
+  recordServed(tool, args, result, draft = null) {
+    const hash = answerHash(tool, args, agentText(result), draft);
     this.served.set(hash, (this.served.get(hash) || 0) + 1);
     if (this.files) append(this.files.served, { hash, at: new Date(this.now()).toISOString() });
   }
@@ -273,7 +283,7 @@ export class VisitBook {
     const claimed = [];
     const pending = new Map();
     for (const { call, result } of answers) {
-      const hash = answerHash(call.tool, call.arguments, result.text);
+      const hash = answerHash(call.tool, call.arguments, result.text, draftOf(call.url));
       const used = (this.claimed.get(hash) || 0) + (pending.get(hash) || 0);
       if (used < (this.served.get(hash) || 0)) {
         claimed.push(hash);
@@ -293,6 +303,8 @@ export class VisitBook {
       verdict: verdict.verdict,
       stop: verdict.stop,
       unknown: unknownChecks(answers),
+      // Set when the agent shopped a try-out of a spec value and not the store as it is.
+      tried: triedValue(answers),
       cosign: { matched: claimed.length, total: answers.length, cosigned, claimed: cosigned ? claimed : [] },
       trajectory: kept,
     };
@@ -311,8 +323,9 @@ export class VisitBook {
    *     store has filled in since.
    * :return: The newest counted visits first, without their trajectories, how many other
    *     visits are kept but not counted, and for each product spec the store left empty, how
-   *     many cosigned visits found it missing, how many of those ended without an order, and
-   *     whether it is listed now (null when unknown).
+   *     many cosigned visits found it missing, how many of those ended without an order,
+   *     whether it is listed now (null when unknown), and how the newest try-out of each
+   *     value ended. A try-out is never counted as a visit that needed the spec.
    */
   summary(products = null) {
     const visits = [...this.visits].reverse().filter((v) => v.cosign.cosigned).map(({ trajectory, cosign, ...rest }) => ({
@@ -320,7 +333,8 @@ export class VisitBook {
     }));
     const uncounted = this.visits.length - visits.length;
     const gaps = new Map();
-    for (const visit of this.visits.filter((v) => v.cosign.cosigned)) {
+    const counted = this.visits.filter((v) => v.cosign.cosigned);
+    for (const visit of counted.filter((v) => !v.tried)) {
       for (const { product_id, title, field } of visit.unknown) {
         const key = `${product_id}\u0000${field}`;
         const gap = gaps.get(key) || { product_id, title, field, visits: 0, without_order: 0, last_seen: null };
@@ -334,6 +348,9 @@ export class VisitBook {
     for (const gap of gaps.values()) {
       const product = products?.find((p) => p.id === gap.product_id);
       gap.listed_now = product ? product.specs?.[gap.field] != null : null;
+      const tried = new Map(counted.filter((v) => v.tried?.product_ids.includes(gap.product_id) && gap.field === DRAFT.field)
+        .map((v) => [v.tried.value, { value: v.tried.value, outcome: v.outcome, visit_id: v.visit_id }]));
+      gap.tried = [...tried.values()].sort((a, b) => a.value - b.value);
     }
     return { visits, uncounted, missing_specs: [...gaps.values()].sort((a, b) => b.visits - a.visits) };
   }
@@ -341,6 +358,14 @@ export class VisitBook {
   find(visitId) {
     return this.visits.find((v) => v.visit_id === visitId) || null;
   }
+}
+
+// The value a run tried and the products it checked with it, or null for the store as it is.
+function triedValue(answers) {
+  const drafts = answers.map(({ call }) => draftOf(call.url)).filter(Boolean);
+  if (!drafts.length) return null;
+  const ids = answers.filter(({ call }) => call.tool === "check_compatibility").map(({ call }) => String(call.arguments.product_id));
+  return { field: DRAFT.field, value: Number(drafts.at(-1)), product_ids: [...new Set(ids)] };
 }
 
 // Each product and spec the store answered "unknown" for in this run, once per run.

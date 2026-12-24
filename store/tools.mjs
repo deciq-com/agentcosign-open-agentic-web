@@ -118,6 +118,13 @@ export class StoreTools {
     this.orders = orders;
   }
 
+  /**
+   * :return: The same tools over another catalog, sharing this store's quotes, orders and key.
+   */
+  over(catalog) {
+    return new StoreTools(catalog, this.now, this.signer, { quotes: this.quotes, orders: this.orders });
+  }
+
   async product(id) {
     if (typeof id !== "string" || !id) throw new ToolInputError("product_id is required");
     const product = (await this.catalog.listProducts()).find((p) => p.id === id);

@@ -2,8 +2,9 @@
 // list, the receipt key, and the runs visitors share.
 
 import { clientAddress, readBody } from "../server/site_routes.mjs";
+import { DRAFT, DraftCatalog } from "./catalog.mjs";
 import { TOOL_DEFINITIONS } from "./tools.mjs";
-import { RejectedVisit } from "./visits.mjs";
+import { RejectedVisit, draftOf } from "./visits.mjs";
 
 const PROTOCOL_VERSION = "2025-06-18";
 const JSON_TYPE = "application/json; charset=utf-8";
@@ -31,7 +32,10 @@ const json = (send, status, body, headers = {}) => send(status, { ...headers, "C
  * :return: A function (request, url, send, entry) that returns true when it answered.
  */
 export function storeRoutes({ catalog, tools, book, signer, mcpCors = true }) {
-  async function rpcResult(message) {
+  // A merchant's try-out of a spec value: the same tools over the catalog with that value.
+  const drafts = new Map(DRAFT.values.map((value) => [String(value), tools.over(new DraftCatalog(catalog, DRAFT.field, value))]));
+
+  async function rpcResult(message, tools, draft) {
     const { id, method, params } = message;
     if (method === "initialize") {
       return { jsonrpc: "2.0", id, result: {
@@ -51,7 +55,7 @@ export function storeRoutes({ catalog, tools, book, signer, mcpCors = true }) {
         result = { isError: true, content: [{ type: "text", text: CATALOG_DOWN }] };
       }
       if (!result) return { jsonrpc: "2.0", id, error: { code: -32602, message: `unknown tool: ${params?.name}` } };
-      book.recordServed(params?.name, params?.arguments, result);
+      book.recordServed(params?.name, params?.arguments, result, draft);
       return { jsonrpc: "2.0", id, result };
     }
     return { jsonrpc: "2.0", id, error: { code: -32601, message: `method not found: ${method}` } };
@@ -109,7 +113,8 @@ export function storeRoutes({ catalog, tools, book, signer, mcpCors = true }) {
 
   return async function routes(request, url, send, entry) {
     if (await visitRoutes(request, url, send)) return true;
-    if (url.pathname === "/mcp") {
+    const draft = draftOf(url.pathname);
+    if (url.pathname === "/mcp" || drafts.has(draft)) {
       const cors = mcpCors ? corsHeaders() : {};
       if (request.method === "OPTIONS") return send(204, cors), true;
       if (request.method !== "POST") return send(405, { ...cors, Allow: "POST, OPTIONS" }), true;
@@ -124,7 +129,7 @@ export function storeRoutes({ catalog, tools, book, signer, mcpCors = true }) {
       entry.tool = message.params?.name || null;
       // A notification has no id and gets no body.
       if (message.id === undefined) return send(202, cors), true;
-      return send(200, { ...cors, "Content-Type": JSON_TYPE }, JSON.stringify(await rpcResult(message))), true;
+      return send(200, { ...cors, "Content-Type": JSON_TYPE }, JSON.stringify(await rpcResult(message, draft ? drafts.get(draft) : tools, draft))), true;
     }
     // The store page's own product list, from the same catalog the tools read.
     if (url.pathname === "/products.json" && request.method === "GET") {

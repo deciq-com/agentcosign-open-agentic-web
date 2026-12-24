@@ -91,6 +91,25 @@ export class ShopifyCatalog {
   }
 }
 
+// The values a merchant can try for a spec the store has not filled in, before publishing one.
+// The build writes a copy of each site's network per value, under /try/<value>/.
+export const DRAFT = { field: "max_displays_4k60", values: [1, 2] };
+
+/**
+ * The same products with one empty spec filled in. A spec the store lists is left as it is,
+ * and nothing is written back to the catalog.
+ */
+export class DraftCatalog {
+  constructor(catalog, field, value) {
+    Object.assign(this, { catalog, field, value });
+  }
+
+  async listProducts() {
+    return (await this.catalog.listProducts()).map((product) => (
+      product.specs[this.field] === null ? { ...product, specs: { ...product.specs, [this.field]: this.value } } : product));
+  }
+}
+
 /**
  * Reads the products from a JSON file on every call. For runs without a Shopify store.
  */

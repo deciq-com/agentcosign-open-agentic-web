@@ -5,6 +5,7 @@ import { appendFileSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { DRAFT, DraftCatalog } from "../catalog.mjs";
 import { StoreTools, TOOL_DEFINITIONS } from "../tools.mjs";
 import { RejectedVisit, VisitBook, agentText } from "../visits.mjs";
 
@@ -199,4 +200,35 @@ test("a damaged line in a data file is skipped at start", async () => {
   appendFileSync(path.join(dataDir, "visits.jsonl"), '{"visit_id": "cut sh');
   appendFileSync(path.join(dataDir, "served.jsonl"), '{"hash": "ab');
   assert.equal(book({ dataDir }).summary().visits.length, 1);
+});
+
+test("a try-out of a missing spec is reported beside the gap and never counted as a visit that needed it", async () => {
+  const visits = book();
+  visits.accept(await servedRun(visits, "run-1"), "1.1.1.1", HOST);
+  const real = { listProducts: async () => structuredClone(SAMPLE) };
+  const tryRun = async (runId, value, { claimReal = false } = {}) => {
+    const tools = new StoreTools(new DraftCatalog(real, DRAFT.field, value));
+    const result = await tools.call("check_compatibility", ASK);
+    visits.recordServed("check_compatibility", ASK, result, String(value));
+    const run = await servedRun(book(), runId);
+    run.events.find((e) => e.type === "tool_call").url = `https://${HOST}${claimReal ? "" : `/try/${value}`}/mcp`;
+    run.events.find((e) => e.type === "tool_result").text = agentText(result);
+    return visits.accept(run, "1.1.1.1", HOST);
+  };
+  assert.equal((await tryRun("try-1", 1)).cosign.cosigned, true);
+  assert.equal((await tryRun("try-2", 2)).cosign.cosigned, true);
+  // An answer from a try-out cannot be passed off as the store's own.
+  assert.equal((await tryRun("try-3", 2, { claimReal: true })).cosign.cosigned, false);
+  const [gap] = visits.summary(SAMPLE).missing_specs;
+  assert.deepEqual({ visits: gap.visits, listed: gap.listed_now, tried: gap.tried.map((t) => [t.value, t.outcome]) },
+    { visits: 1, listed: false, tried: [[1, "stopped_nothing_compatible"], [2, "no_purchase_attempt"]] });
+});
+
+test("a draft fills only empty specs and leaves the catalog alone", async () => {
+  const real = { listProducts: async () => SAMPLE };
+  const before = structuredClone(SAMPLE);
+  const drafted = await new DraftCatalog(real, DRAFT.field, 2).listProducts();
+  assert.equal(drafted.find((p) => p.id === "OAW-DOCK-04").specs.max_displays_4k60, 2);
+  for (const p of before.filter((p) => p.specs.max_displays_4k60 !== null)) assert.deepEqual(drafted.find((d) => d.id === p.id), p);
+  assert.deepEqual(SAMPLE, before);
 });

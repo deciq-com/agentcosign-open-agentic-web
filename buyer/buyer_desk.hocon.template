@@ -14,7 +14,7 @@
     "max_steps": 6,
 
     "link_labels": {
-        "{{STORE_ORIGIN}}/dock_store": "Demo Dock Store"
+        "{{STORE_BASE}}/dock_store": "Demo Dock Store"
     },
 
     "commondefs": {
@@ -54,7 +54,7 @@ How to work:
 - Answer the visitor in under 120 words, in plain sentences without tables.
 {partner_rules}
 """,
-            "tools": ["{{STORE_ORIGIN}}/dock_store", "visit_clerk"]
+            "tools": ["{{STORE_BASE}}/dock_store", "visit_clerk"]
         },
 
         {
