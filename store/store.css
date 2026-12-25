@@ -56,7 +56,11 @@
 /* Under the gap's own words, in line with them. */
 .visits .try { flex: 1 1 100%; padding-left: 148px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .visits .try .values { display: inline-flex; gap: 8px; }
-.visits .try .result { display: inline-flex; align-items: center; gap: 6px; }
+.visits .try .effect { flex: 1 1 100%; max-width: 640px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.visits .try .effect th { text-align: left; font: 500 12px/16px var(--sans); color: var(--muted); padding: 4px 16px 4px 0; }
+.visits .try .effect td { padding: 4px 16px 4px 0; border-top: 1px solid var(--border); }
+.visits .try .effect .won td:nth-child(3), .visits .try .effect .won td:nth-child(4) { font-weight: 600; color: var(--pass); }
+.visits .try .effect td:last-child { padding-right: 0; font-size: 12px; }
 @media (max-width: 520px) { .visits .try { padding-left: 0; } .visits .try > .muted { flex: 1 1 100%; } }
 .visits .when { color: var(--muted); font-size: 12px; line-height: 16px; white-space: nowrap; }
 

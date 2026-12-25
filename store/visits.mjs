@@ -329,8 +329,10 @@ export class VisitBook {
    * :return: The newest counted visits first, without their trajectories, how many other
    *     visits are kept but not counted, and for each product spec the store left empty, how
    *     many cosigned visits found it missing, how many of those ended without an order,
-   *     whether it is listed now (null when unknown), and how the newest try-out of each
-   *     value ended. A try-out is never counted as a visit that needed the spec.
+   *     how many ended in an order, whether it is listed now (null when unknown), and for each
+   *     value tried: how the newest try-out ended, how many try-outs there were, how many
+   *     ordered and what those orders came to. A try-out is never counted as a visit that
+   *     needed the spec.
    */
   summary(products = null) {
     const visits = [...this.visits].reverse().filter((v) => v.cosign.cosigned).map(({ trajectory, cosign, ...rest }) => ({
@@ -342,8 +344,9 @@ export class VisitBook {
     for (const visit of counted.filter((v) => !v.tried)) {
       for (const { product_id, title, field } of visit.unknown) {
         const key = `${product_id}\u0000${field}`;
-        const gap = gaps.get(key) || { product_id, title, field, visits: 0, without_order: 0, last_seen: null };
+        const gap = gaps.get(key) || { product_id, title, field, visits: 0, without_order: 0, orders: 0, last_seen: null };
         gap.visits += 1;
+        if (visit.outcome === "ordered") gap.orders += 1;
         // A visit that broke off did not leave over this spec; it did not get to decide.
         if (visit.outcome !== "ordered" && visit.outcome !== "did_not_finish") gap.without_order += 1;
         gap.last_seen = visit.received_at;
@@ -353,8 +356,15 @@ export class VisitBook {
     for (const gap of gaps.values()) {
       const product = products?.find((p) => p.id === gap.product_id);
       gap.listed_now = product ? product.specs?.[gap.field] != null : null;
-      const tried = new Map(counted.filter((v) => v.tried?.product_ids.includes(gap.product_id) && gap.field === DRAFT.field)
-        .map((v) => [v.tried.value, { value: v.tried.value, outcome: v.outcome, visit_id: v.visit_id }]));
+      const tried = new Map();
+      for (const visit of counted.filter((v) => v.tried?.product_ids.includes(gap.product_id) && gap.field === DRAFT.field)) {
+        const before = tried.get(visit.tried.value) || { visits: 0, orders: 0, sales_cents: 0 };
+        const ordered = visit.outcome === "ordered";
+        tried.set(visit.tried.value, {
+          value: visit.tried.value, outcome: visit.outcome, visit_id: visit.visit_id, visits: before.visits + 1,
+          orders: before.orders + (ordered ? 1 : 0), sales_cents: before.sales_cents + (ordered ? orderTotal(visit.trajectory) : 0),
+        });
+      }
       gap.tried = [...tried.values()].sort((a, b) => a.value - b.value);
     }
     return { visits, uncounted, missing_specs: [...gaps.values()].sort((a, b) => b.visits - a.visits) };
@@ -363,6 +373,19 @@ export class VisitBook {
   find(visitId) {
     return this.visits.find((v) => v.visit_id === visitId) || null;
   }
+}
+
+// What the orders in a run came to, in cents, from the store's own order replies.
+function orderTotal(trajectory) {
+  const calls = new Set(trajectory.events.filter((e) => e.type === "tool_call" && e.tool === "confirm_demo_order").map((e) => e.call_id));
+  let total = 0;
+  for (const result of trajectory.events.filter((e) => e.type === "tool_result" && calls.has(e.call_id) && !e.is_error)) {
+    try {
+      const order = JSON.parse(result.text);
+      if (order.order_id && Number.isFinite(order.total_cents)) total += order.total_cents;
+    } catch { /* not an order reply */ }
+  }
+  return total;
 }
 
 // The value a run tried and the products it checked with it, or null for the store as it is.

@@ -222,6 +222,8 @@ test("a try-out of a missing spec is reported beside the gap and never counted a
   const [gap] = visits.summary(SAMPLE).missing_specs;
   assert.deepEqual({ visits: gap.visits, listed: gap.listed_now, tried: gap.tried.map((t) => [t.value, t.outcome]) },
     { visits: 1, listed: false, tried: [[1, "stopped_nothing_compatible"], [2, "no_purchase_attempt"]] });
+  // Beside the gap: what the listing got as it is, and what each tried value got.
+  assert.deepEqual({ orders: gap.orders, tried: gap.tried.map((t) => [t.visits, t.orders, t.sales_cents]) }, { orders: 0, tried: [[1, 0, 0], [1, 0, 0]] });
 });
 
 test("a draft fills only empty specs and leaves the catalog alone", async () => {

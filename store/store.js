@@ -58,7 +58,8 @@ function plural(count, word) {
 }
 
 // The merchant's next step: send the same agent again with a value for the spec, before
-// publishing it, and how the newest visit with each value ended.
+// publishing it. Below it, what the spec costs: visits and orders with the listing as it is,
+// beside the same for each value tried. Every figure is counted from the checked visits.
 function tryOut(gap) {
   const box = element("div", "try");
   box.append(element("span", "muted", "Send the agent again as if it were listed as"));
@@ -70,13 +71,26 @@ function tryOut(gap) {
     values.append(link);
   }
   box.append(values);
-  for (const run of gap.tried || []) {
-    const [outcome, tone] = OUTCOMES[run.outcome] || [run.outcome, "neutral"];
-    const result = element("a", "result");
-    result.href = visitHref(run);
-    result.append(element("span", "", `Tried ${run.value}`), element("span", `pill ${tone}`, outcome));
-    box.append(result);
-  }
+  if (!gap.tried?.length) return box;
+  const table = element("table", "effect");
+  const head = element("tr");
+  for (const words of ["Listing", "Demo visits", "Orders", "Simulated sales", ""]) head.append(element("th", "", words));
+  table.append(head);
+  const line = (listing, visits, orders, sales, run) => {
+    const row = element("tr", orders ? "won" : "");
+    row.append(element("td", "", listing), element("td", "", String(visits)), element("td", "", String(orders)), element("td", "", sales));
+    const last = element("td");
+    if (run) {
+      const link = element("a", "", "Newest record");
+      link.href = visitHref(run);
+      last.append(link);
+    }
+    row.append(last);
+    table.append(row);
+  };
+  line("As it is: not listed", gap.visits, gap.orders ?? gap.visits - gap.without_order, "$0.00");
+  for (const run of gap.tried) line(`Tried as ${run.value}`, run.visits ?? 1, run.orders ?? Number(run.outcome === "ordered"), `$${((run.sales_cents ?? 0) / 100).toFixed(2)}`, run);
+  box.append(table);
   return box;
 }
 
