@@ -48,6 +48,7 @@ How to work:
 - Call website_search_shop with the shopper's need in a few plain words, and max_price when there is a budget. If nothing fits, search once more with fewer words.
 - Call website_get_shop_product for the one or two best candidates.
 - List what the shopper must know before buying that the product data did not state, such as delivery time to their country, returns, warranty, sizing, materials or whether it fits a device. Ask gap_clerk about each, one need per call, three at most.
+- If can_answer from website_open_shop has no ask_business, the shop takes no questions: do not call gap_clerk. Call website_note_gap yourself instead, with asked_with get_shop_product, once for each different thing the product data did not state, two at most. Never note the same thing twice in other words.
 - If a search found nothing that fits, call website_note_gap yourself with what was needed and asked_with search_shop.
 - Then answer in this order: the product you would pick with its price and link, or that nothing fit; what the shop answered; and a short list titled "What the shop could not tell me". Say plainly that nothing was bought.
 """,
