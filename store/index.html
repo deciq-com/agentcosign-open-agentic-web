@@ -9,6 +9,42 @@
     <link rel="stylesheet" href="agentcosign/skin.css">
     <link rel="stylesheet" href="store.css">
     <link rel="stylesheet" href="assistant.css">
+    <!-- preload: written by tools/build_sites.mjs -->
+    <link rel="modulepreload" href="agentcosign/ask-first.js">
+    <link rel="modulepreload" href="runtime/action-transport.js">
+    <link rel="modulepreload" href="runtime/actions.js">
+    <link rel="modulepreload" href="runtime/byok.js">
+    <link rel="modulepreload" href="runtime/cruse-render.js">
+    <link rel="modulepreload" href="runtime/cruse.js">
+    <link rel="modulepreload" href="runtime/discovered-actions.js">
+    <link rel="modulepreload" href="runtime/engine.js">
+    <link rel="modulepreload" href="runtime/enter-key.js">
+    <link rel="modulepreload" href="runtime/execution-stream.js">
+    <link rel="modulepreload" href="runtime/form-actions.js">
+    <link rel="modulepreload" href="runtime/generated/graph.gen.mjs">
+    <link rel="modulepreload" href="runtime/generated/validation.gen.mjs">
+    <link rel="modulepreload" href="runtime/hocon.js">
+    <link rel="modulepreload" href="runtime/in-use-line.js">
+    <link rel="modulepreload" href="runtime/index.js">
+    <link rel="modulepreload" href="runtime/kernel.js">
+    <link rel="modulepreload" href="runtime/llm.js">
+    <link rel="modulepreload" href="runtime/mcp.js">
+    <link rel="modulepreload" href="runtime/model.js">
+    <link rel="modulepreload" href="runtime/openrouter-connect.js">
+    <link rel="modulepreload" href="runtime/otari-connect.js">
+    <link rel="modulepreload" href="runtime/provider-error.js">
+    <link rel="modulepreload" href="runtime/provider-http-error.js">
+    <link rel="modulepreload" href="runtime/remote.js">
+    <link rel="modulepreload" href="runtime/runner.js">
+    <link rel="modulepreload" href="runtime/sandbox.js">
+    <link rel="modulepreload" href="runtime/trace.js">
+    <link rel="modulepreload" href="runtime/trusted-types.js">
+    <link rel="modulepreload" href="runtime/turn-control.js">
+    <link rel="modulepreload" href="runtime/turn-status.js">
+    <link rel="modulepreload" href="runtime/ui.js">
+    <link rel="modulepreload" href="runtime/web-crypto.js">
+    <link rel="modulepreload" href="tour.js">
+    <!-- /preload -->
     <script type="module" src="store.js"></script>
     <script type="module" src="site.js"></script>
   </head>
@@ -77,7 +113,7 @@
             <details class="guide" hidden>
               <summary>Try the two-site demo yourself in three steps</summary>
               <ol>
-                <li><a data-demo-link="buyer" href="#">Open the Buyer Desk</a>, a buyer agent on another site. Select <b>Fill in the demo request</b>, then <b>Send</b>. When it asks to use this store's tools, select <b>Allow</b>.</li>
+                <li><a data-demo-link="buyer" href="#">Open the Buyer Desk</a>, a buyer agent on another site. Under <b>Fill in a demo request</b>, select <b>Two displays, under $150</b>, then <b>Send</b>. When it asks to use this store's tools, select <b>Allow</b>.</li>
                 <li>When the agent has answered, select <b>Share this visit with the store</b> below its chat.</li>
                 <li>Come back here. The visit appears under <a href="#agent-visits">Agent visits</a> once its answers match what the store gave, and counts against the Demo Dock Duo's missing spec.</li>
               </ol>

@@ -47,6 +47,14 @@ body.replay-page { margin: 0; background: var(--bg); }
 .acs-replay .notes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .acs-replay .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; margin-top: 8px; }
 .acs-replay .pair h3 { margin-bottom: 4px; }
+/* What was sent and received, in plain rows. The exact text is folded below them. */
+.acs-replay dl.kv { display: grid; grid-template-columns: minmax(72px, max-content) 1fr; gap: 2px 12px; padding: 8px 12px; background: var(--surface-sunk); border: 1px solid var(--border); border-radius: var(--radius-ctl); }
+.acs-replay dl.kv dt { color: var(--muted); }
+.acs-replay dl.kv dt:empty { display: none; }
+.acs-replay dl.kv dt:empty + dd { grid-column: 1 / -1; }
+.acs-replay dl.kv dd { min-width: 0; overflow-wrap: anywhere; }
+.acs-replay dl.kv dd span { display: block; }
+.acs-replay .step.stop dl.kv { background: var(--surface); }
 .acs-replay pre { margin: 0; padding: 8px 12px; background: var(--surface-sunk); border: 1px solid var(--border); border-radius: var(--radius-ctl); overflow-x: auto; max-height: 320px; white-space: pre; }
 .acs-replay .step.stop pre { background: var(--surface); }
 .acs-replay details { margin-top: 8px; }

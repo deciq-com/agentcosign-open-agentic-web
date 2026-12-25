@@ -1,5 +1,5 @@
 // Renders one recorded run into a page element: the judge's verdict and checks, then every
-// step with the exact arguments the agent sent and the full answer it got. The replay page
+// step with what the agent sent and what it got, in plain rows, with the exact text folded below. The replay page
 // and the buyer page's live view both use it. All run content is set as text, never as HTML,
 // because a run holds text from other sites.
 import { verifyReceipt } from "./receipt.js";
@@ -50,6 +50,58 @@ function dollars(cents) {
   return `$${(cents / 100).toFixed(2)}`;
 }
 
+const LONGEST = 160;
+const clip = (text) => (text.length > LONGEST ? `${text.slice(0, LONGEST - 1)}…` : text);
+const words = (key) => key.replace(/_cents$/, "").replaceAll("_", " ");
+const isScalar = (value) => value === null || typeof value !== "object";
+
+function scalar(key, value) {
+  if (value === null || value === "") return "none";
+  if (typeof value === "number" && /_cents$/.test(key)) return dollars(value);
+  return clip(String(value));
+}
+
+// One line for an object inside a list or under a key: its plain values, its name first.
+function line(item) {
+  if (isScalar(item)) return scalar("", item);
+  const entries = Object.entries(item).filter(([, value]) => isScalar(value) && value !== null && value !== "");
+  const name = entries.find(([key]) => ["title", "name", "check", "label"].includes(key));
+  const rest = entries.filter((entry) => entry !== name).map(([key, value]) => `${words(key)} ${scalar(key, value)}`);
+  return clip([name?.[1], ...rest].filter((part) => part !== undefined).join(" · "));
+}
+
+/**
+ * What a tool was sent or answered, as rows a person can read. It knows no tool by name: it
+ * reads whatever JSON it is given. The exact text stays on the card, folded.
+ *
+ * :param text: The arguments or the answer, as JSON text or as a value.
+ * :return: Rows of [label, lines]. A value that is not a JSON object is one row with no label.
+ */
+export function plainRows(text) {
+  let value = text;
+  if (typeof text === "string") {
+    try { value = JSON.parse(text); } catch { return [["", [clip(text)]]]; }
+  }
+  if (isScalar(value)) return [["", [scalar("", value)]]];
+  const lines = (list) => (list.length ? [...list.slice(0, 8).map(line), ...(list.length > 8 ? [`and ${list.length - 8} more`] : [])] : ["none"]);
+  if (Array.isArray(value)) return [["", lines(value)]];
+  const rows = Object.entries(value).map(([key, item]) => [words(key),
+    isScalar(item) ? [scalar(key, item)] : Array.isArray(item) ? lines(item) : [line(item) || "none"]]);
+  return rows.length ? rows : [["", ["nothing"]]];
+}
+
+function plainBlock(title, text) {
+  const wrap = element("div");
+  const list = element("dl", "kv");
+  for (const [label, lines] of plainRows(text)) {
+    const value = element("dd");
+    for (const each of lines) value.append(element("span", "", each));
+    list.append(element("dt", "", label), value);
+  }
+  wrap.append(element("h3", "", title), list);
+  return wrap;
+}
+
 /**
  * Build the card for one step. A tool call and its result share a card.
  */
@@ -88,9 +140,17 @@ function card(event, result, running, judged = true) {
     head(event.source === "site_action" ? "On this page" : "Tool call", `${event.tool}${failed ? " · refused or failed" : ""}`);
     box.append(element("p", "where", event.url));
     const received = result ? (result.transport_error || pretty(result.text)) : waiting ? "Waiting for the store…" : "No result was recorded.";
+    const readable = result && !result.transport_error;
     const pair = element("div", "pair");
-    pair.append(block("Sent", JSON.stringify(event.arguments, null, 2)), block("Received", received));
+    pair.append(plainBlock("Sent", event.arguments ?? {}), readable ? plainBlock("Received", result.text) : block("Received", received));
     box.append(pair);
+    if (readable) {
+      const exact = element("details");
+      const raw = element("div", "pair");
+      raw.append(block("Sent", JSON.stringify(event.arguments, null, 2)), block("Received", received));
+      exact.append(element("summary", "", "Exact text sent and received"), raw);
+      box.append(exact);
+    }
     if (event.tool === "confirm_demo_order" && result && !result.is_error) {
       let order;
       try { order = JSON.parse(result.text); } catch { return box; }
@@ -215,8 +275,14 @@ export class ReplayView {
 
     this.steps.replaceChildren();
     let number = 0;
+    // The runtime reads a site's files and lists its tools before every call: show each once.
+    const discovered = new Set();
     for (const event of trajectory.events) {
       if (event.type === "tool_result") continue;
+      if (event.type === "capability_discovery") {
+        if (discovered.has(event.url)) continue;
+        discovered.add(event.url);
+      }
       const step = element("li", "step");
       step.id = anchor(event.seq);
       const box = card(event, results.get(event.call_id), running, judged);

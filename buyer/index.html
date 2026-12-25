@@ -9,6 +9,46 @@
     <link rel="stylesheet" href="agentcosign/replay.css">
     <link rel="stylesheet" href="assistant.css">
     <link rel="stylesheet" href="buyer.css">
+    <!-- preload: written by tools/build_sites.mjs -->
+    <link rel="modulepreload" href="agentcosign/ask-first.js">
+    <link rel="modulepreload" href="agentcosign/judge.js">
+    <link rel="modulepreload" href="agentcosign/receipt.js">
+    <link rel="modulepreload" href="agentcosign/recorder.js">
+    <link rel="modulepreload" href="agentcosign/replay-view.js">
+    <link rel="modulepreload" href="agentcosign/share.js">
+    <link rel="modulepreload" href="runtime/action-transport.js">
+    <link rel="modulepreload" href="runtime/actions.js">
+    <link rel="modulepreload" href="runtime/byok.js">
+    <link rel="modulepreload" href="runtime/cruse-render.js">
+    <link rel="modulepreload" href="runtime/cruse.js">
+    <link rel="modulepreload" href="runtime/discovered-actions.js">
+    <link rel="modulepreload" href="runtime/engine.js">
+    <link rel="modulepreload" href="runtime/enter-key.js">
+    <link rel="modulepreload" href="runtime/execution-stream.js">
+    <link rel="modulepreload" href="runtime/form-actions.js">
+    <link rel="modulepreload" href="runtime/generated/graph.gen.mjs">
+    <link rel="modulepreload" href="runtime/generated/validation.gen.mjs">
+    <link rel="modulepreload" href="runtime/hocon.js">
+    <link rel="modulepreload" href="runtime/in-use-line.js">
+    <link rel="modulepreload" href="runtime/index.js">
+    <link rel="modulepreload" href="runtime/kernel.js">
+    <link rel="modulepreload" href="runtime/llm.js">
+    <link rel="modulepreload" href="runtime/mcp.js">
+    <link rel="modulepreload" href="runtime/model.js">
+    <link rel="modulepreload" href="runtime/openrouter-connect.js">
+    <link rel="modulepreload" href="runtime/otari-connect.js">
+    <link rel="modulepreload" href="runtime/provider-error.js">
+    <link rel="modulepreload" href="runtime/provider-http-error.js">
+    <link rel="modulepreload" href="runtime/remote.js">
+    <link rel="modulepreload" href="runtime/runner.js">
+    <link rel="modulepreload" href="runtime/sandbox.js">
+    <link rel="modulepreload" href="runtime/trace.js">
+    <link rel="modulepreload" href="runtime/trusted-types.js">
+    <link rel="modulepreload" href="runtime/turn-control.js">
+    <link rel="modulepreload" href="runtime/turn-status.js">
+    <link rel="modulepreload" href="runtime/ui.js">
+    <link rel="modulepreload" href="runtime/web-crypto.js">
+    <!-- /preload -->
     <script type="module" src="site.js"></script>
   </head>
   <body class="acs">
@@ -35,10 +75,10 @@
           <div class="card-head">
             <h2 id="assistant-heading">Ask the Buyer Desk</h2>
             <p id="run-tools" hidden>
-              <button id="demo-task" class="primary" type="button">Fill in the demo request</button>
               <button id="save-run" type="button">Save this visit</button>
             </p>
           </div>
+          <p id="requests" hidden><span class="muted">Fill in a demo request:</span></p>
           <p id="try-note" hidden><b>Trying a fix.</b> For this visit, the store answers as if the Demo Dock Duo listed “Displays at 4K 60 Hz: <span id="try-value"></span>”. Its real listing has not changed. The request is the same one: select <b>Send</b>. <a href="./">Shop the store as it is</a></p>
           <p id="assistant-status" class="muted" role="status">Connecting the assistant…</p>
           <div id="agent-app">

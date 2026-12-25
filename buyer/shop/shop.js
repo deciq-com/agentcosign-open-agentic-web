@@ -45,7 +45,8 @@ function drawReport() {
   document.querySelector("#report-state").textContent = running ? "The agent is still there" : `${visit.calls.length} ${visit.calls.length === 1 ? "call" : "calls"} to the shop`;
   // Only an answer to a question is the shop's own words; after a search they are the agent's.
   const gaps = visit.gaps.map((gap) => row("Could not say", "warn", gap.needed,
-    gap.asked_with === "ask_shop" && gap.shop_said ? `The shop said: “${gap.shop_said}”` : "No product the shop returned fit this."));
+    gap.asked_with === "ask_shop" && gap.shop_said ? `The shop said: “${gap.shop_said}”`
+      : gap.asked_with === "get_shop_product" ? "The product's listing does not say." : "No product the shop returned fit this."));
   if (!gaps.length) {
     const none = element("div");
     none.append(element("span", "main none", running ? "Nothing yet." : "Nothing: the shop answered everything this visit asked."));
@@ -59,6 +60,19 @@ function drawReport() {
   }));
 }
 visit.addEventListener("change", drawReport);
+
+// The demo store answers as a shop does, so a visitor with no shop in mind has one to send
+// the agent to. Offered only when the store has a public address a visit can call.
+const EXAMPLE_NEED = "A dock for a USB-C laptop that runs two 4K 60 Hz displays at once, under 150 dollars.";
+fetch("/demo-links.json").then((response) => (response.ok ? response.json() : null)).then((links) => {
+  if (!links?.store?.startsWith("https://")) return;
+  document.querySelector("#use-example").addEventListener("click", () => {
+    document.querySelector("#shop").value = new URL(links.store).host;
+    document.querySelector("#need").value = EXAMPLE_NEED;
+    document.querySelector("#send-button").focus();
+  });
+  document.querySelector("#example").hidden = false;
+}).catch(() => {});
 
 const siteBase = new URL("./", import.meta.url).href;
 try {

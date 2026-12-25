@@ -7,7 +7,8 @@
 //
 // The buyer's network names the store's network URL, and each manifest lists the store's
 // origin as an allowed peer, so the sites must be rebuilt when the store's address changes.
-// Everything this writes is generated and ignored by git.
+// Everything this writes is generated and ignored by git, except the preload block in each
+// page that boots the runtime: that block is the same for every pair of origins.
 
 import { execFileSync } from "node:child_process";
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -72,8 +73,39 @@ execFileSync(process.execPath, [
   "--manifest", path.join(ROOT, "buyer", "shop", "agent-manifest.json"), "--runtime", path.join(ROOT, "buyer", "runtime"),
 ], { stdio: "inherit" });
 const replayCopy = path.join(ROOT, "store", "agentcosign");
+// A page's scripts import one another six levels deep, and a browser finds each level only
+// after it has read the one above. Listing them in the page lets it fetch them all at once.
+// What the runtime itself imports on demand stays on demand: its model runner is 370 kB and
+// is not needed until the first message.
+async function moduleGraph(entry, seen = new Set()) {
+  if (seen.has(entry)) return seen;
+  seen.add(entry);
+  const text = await readFile(entry, "utf8");
+  const imports = entry.includes(`${path.sep}runtime${path.sep}`)
+    ? /(?:\bfrom|\bimport)\s*["'](\.{1,2}\/[^"']+\.m?js)["']/g : /(?:\bfrom|\bimport)\s*\(?\s*["'](\.{1,2}\/[^"']+\.m?js)["']/g;
+  for (const [, to] of text.matchAll(imports)) {
+    await moduleGraph(path.resolve(path.dirname(entry), to), seen);
+  }
+  return seen;
+}
+async function writePreloads(page) {
+  const file = path.join(ROOT, page);
+  const html = await readFile(file, "utf8");
+  const block = /( *)<!-- preload: written by tools\/build_sites\.mjs -->[\s\S]*?<!-- \/preload -->/;
+  const indent = html.match(block)?.[1];
+  if (indent === undefined) throw new Error(`${page} has no preload block`);
+  const entries = [...html.matchAll(/<script type="module" src="([^"]+)"/g)].map(([, src]) => path.resolve(path.dirname(file), src));
+  const modules = new Set();
+  for (const entry of entries) await moduleGraph(entry, modules);
+  const links = [...modules].filter((module) => !entries.includes(module))
+    .map((module) => path.relative(path.dirname(file), module).split(path.sep).join("/")).sort()
+    .map((href) => `${indent}<link rel="modulepreload" href="${href}">`);
+  await writeFile(file, html.replace(block, [`${indent}<!-- preload: written by tools/build_sites.mjs -->`, ...links, `${indent}<!-- /preload -->`].join("\n")));
+}
+
 await rm(replayCopy, { recursive: true, force: true });
 for (const file of ["receipt.js", "judge.js", "replay-view.js", "replay.css", "skin.css", "fonts.css", "fonts", "ask-first.js"]) {
   await cp(path.join(ROOT, "buyer", "agentcosign", file), path.join(replayCopy, file), { recursive: true });
 }
+for (const page of ["store/index.html", "buyer/index.html", "buyer/shop/index.html"]) await writePreloads(page);
 console.log(`Built both sites for the store at ${storeOrigin} and the buyer at ${buyerOrigin}.`);

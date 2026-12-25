@@ -4,6 +4,7 @@
 import { clientAddress, readBody } from "../server/site_routes.mjs";
 import { DRAFT, DraftCatalog } from "./catalog.mjs";
 import { TOOL_DEFINITIONS } from "./tools.mjs";
+import { ucpCall, ucpProfile } from "./ucp.mjs";
 import { RejectedVisit, draftOf } from "./visits.mjs";
 
 const PROTOCOL_VERSION = "2025-06-18";
@@ -111,8 +112,38 @@ export function storeRoutes({ catalog, tools, book, signer, mcpCors = true }) {
     return false;
   }
 
+  // The store read as any shop is, through UCP. See ucp.mjs.
+  async function ucpRoutes(request, url, send) {
+    const host = request.headers.host;
+    const origin = `${/^(localhost|127\.0\.0\.1|\[::1\])(:|$)/.test(host) ? "http" : "https"}://${host}`;
+    if (url.pathname === "/.well-known/ucp" && request.method === "GET") {
+      return json(send, 200, ucpProfile(origin), { "Access-Control-Allow-Origin": "*" }), true;
+    }
+    if (url.pathname !== "/ucp") return false;
+    const cors = corsHeaders();
+    if (request.method === "OPTIONS") return send(204, cors), true;
+    if (request.method !== "POST") return send(405, { ...cors, Allow: "POST, OPTIONS" }), true;
+    let message;
+    try {
+      message = JSON.parse(await readBody(request));
+    } catch {
+      return json(send, 400, { jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } }, cors), true;
+    }
+    if (message.id === undefined) return send(202, cors), true;
+    let result = null;
+    try {
+      if (message.method === "tools/call") result = await ucpCall(catalog, origin, message.params?.name, message.params?.arguments);
+    } catch (error) {
+      console.error("ucp call failed:", error.message);
+      result = { isError: true, content: [{ type: "text", text: CATALOG_DOWN }] };
+    }
+    const reply = result ? { result } : { error: { code: -32601, message: "This shop answers search_catalog, lookup_catalog and get_product only." } };
+    return json(send, 200, { jsonrpc: "2.0", id: message.id, ...reply }, cors), true;
+  }
+
   return async function routes(request, url, send, entry) {
     if (await visitRoutes(request, url, send)) return true;
+    if (await ucpRoutes(request, url, send)) return true;
     const draft = draftOf(url.pathname);
     if (url.pathname === "/mcp" || drafts.has(draft)) {
       const cors = mcpCors ? corsHeaders() : {};

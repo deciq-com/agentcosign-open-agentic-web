@@ -191,7 +191,7 @@ node buyer/server.mjs
 ```
 
 Open the buyer site at http://localhost:8802/, add a model key (see "The model" below),
-select **Fill in the demo request**, then **Send**, and allow the contact with the store.
+under **Fill in a demo request** select **Two displays, under $150**, then **Send**, and allow the contact with the store.
 The run appears below the chat. The store's own page is at http://127.0.0.1:8801/. The two
 sites use two host names on purpose: on one host name the runtime shares its saved-key cookie
 across ports.

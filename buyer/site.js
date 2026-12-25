@@ -6,13 +6,19 @@ import { RunRecorder } from "./agentcosign/recorder.js";
 import { ReplayView } from "./agentcosign/replay-view.js";
 import { forStore, shareWith, storeOrigins } from "./agentcosign/share.js";
 
-// The structured need behind the page's demo request. The judge checks the outcome against it.
-const DEMO_TASK = {
-  request: "Buy a dock for my USB-C laptop that runs two 4K 60 Hz displays, under 150 dollars. Let me review the order before you place it.",
-  laptop_port: "USB-C (DisplayPort Alt Mode)",
-  displays_at_4k60: 2,
-  budget_cents: 15000,
-};
+// The page's demo requests, each with the structured need behind it. The judge checks the
+// outcome against the need of the request the visitor sent. The first is the one the store
+// cannot answer; the others end in a quote and in nothing that fits.
+const REVIEW = "Let me review the order before you place it.";
+const DEMO_TASKS = [
+  { label: "Two displays, under $150", laptop_port: "USB-C (DisplayPort Alt Mode)", displays_at_4k60: 2, budget_cents: 15000,
+    request: `Buy a dock for my USB-C laptop that runs two 4K 60 Hz displays, under 150 dollars. ${REVIEW}` },
+  { label: "One display, under $70", laptop_port: "USB-C (DisplayPort Alt Mode)", displays_at_4k60: 1, budget_cents: 7000,
+    request: `Buy a dock for my USB-C laptop that runs one 4K 60 Hz display, under 70 dollars. ${REVIEW}` },
+  { label: "Three displays, under $120", laptop_port: "Thunderbolt 4", displays_at_4k60: 3, budget_cents: 12000,
+    request: `Buy a dock for my Thunderbolt 4 laptop that runs three 4K 60 Hz displays, under 120 dollars. ${REVIEW}` },
+].map(({ label, ...task }) => ({ label, task }));
+const DEMO_TASK = DEMO_TASKS[0].task;
 
 // Opened from the store's page as ?try=2, the agent shops a try-out of the store, with its
 // missing spec set to that value. The build wrote a copy of this site's network for each.
@@ -56,19 +62,33 @@ try {
     ? "The assistant needs your AI provider key. Add it in AI model settings below."
     : "Assistant connected to this page. This visit is recorded in your browser only.";
 
-  const fillIn = () => {
+  const fillIn = (task) => {
     const input = document.querySelector("#ns-input");
-    input.value = DEMO_TASK.request;
+    input.value = task.request;
     // On a try-out the note above the chat says what is being tried: do not scroll past it.
     input.focus({ preventScroll: Boolean(TRY) });
   };
-  document.querySelector("#demo-task").addEventListener("click", fillIn);
-  if (TRY) fillIn();
+  // A try-out is of the one spec the first request needs, so it offers no other request.
+  if (TRY) fillIn(DEMO_TASK);
+  else {
+    const requests = document.querySelector("#requests");
+    for (const { label, task } of DEMO_TASKS) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.addEventListener("click", () => fillIn(task));
+      requests.append(button);
+    }
+    requests.hidden = false;
+  }
   // Show the run after the first visitor message, and again after every recorded event.
   const runSection = document.querySelector("#run-section");
   const view = new ReplayView(document.querySelector("#run-view"));
   const shareButton = document.querySelector("#share-run");
   recorder.addEventListener("event", () => {
+    // The need is the one behind the request that was sent: none when the visitor wrote their own.
+    const sent = recorder.events.find((event) => event.type === "user_message")?.text;
+    if (sent) recorder.task = DEMO_TASKS.find(({ task }) => task.request === sent)?.task ?? null;
     runSection.hidden = false;
     view.show(recorder.export(), { running: recorder.running });
     shareButton.disabled = recorder.running || !storeOrigins(recorder.export()).length;

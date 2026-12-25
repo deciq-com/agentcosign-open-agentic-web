@@ -3,6 +3,6 @@
 .acs main > section { min-width: 0; display: grid; gap: 16px; }
 .acs .masthead { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .head-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }
-#run-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+#run-tools, #requests { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .share #share-status:empty { display: none; }
 .share #share-status { margin-top: 8px; font-weight: 500; }

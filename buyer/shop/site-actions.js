@@ -122,6 +122,10 @@ export function registerActions(actions) {
       product_ids: { type: "array", items: { type: "string" }, maxItems: 3, description: "Product ids the question is about, if any." },
     }, ["question"]),
     execute: async ({ question, product_ids: ids }) => {
+      // Not every shop answers questions. Say so here, without a call the shop would refuse.
+      if (visit.shop && !visit.shop.tools.includes("ask_business")) {
+        return { ok: false, reason: "This shop does not answer questions from agents. What its products say is all it tells an agent: read them with website_get_shop_product." };
+      }
       const answer = await visit.ask("ask_business", { query: question, ...(ids?.length ? { ids } : {}) }, question);
       if (!answer.ok) return answer;
       return { ok: true, shop: visit.shop.origin, question, shop_said: answer.data?.answer?.plain ?? null };
@@ -139,7 +143,9 @@ export function registerActions(actions) {
     execute: ({ needed, shop_said: said = "", asked_with: tool }) => {
       if (!visit.shop) return { ok: false, reason: "Open a shop first with website_open_shop." };
       if (visit.gaps.length >= 8) return { ok: false, reason: "This visit already holds 8 gaps." };
-      visit.gaps.push({ needed: String(needed).slice(0, 160), shop_said: String(said).slice(0, 600), asked_with: tool });
+      // Only a shop that answers questions has words of its own to quote.
+      const answers = visit.shop.tools.includes("ask_business");
+      visit.gaps.push({ needed: String(needed).slice(0, 160), shop_said: answers ? String(said).slice(0, 600) : "", asked_with: tool === "ask_shop" && !answers ? "get_shop_product" : tool });
       visit.changed();
       return { ok: true, noted: visit.gaps.length };
     },

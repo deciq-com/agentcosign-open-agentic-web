@@ -10,6 +10,46 @@
     <link rel="stylesheet" href="../assistant.css">
     <link rel="stylesheet" href="../buyer.css">
     <link rel="stylesheet" href="shop.css">
+    <!-- preload: written by tools/build_sites.mjs -->
+    <link rel="modulepreload" href="../agentcosign/judge.js">
+    <link rel="modulepreload" href="../agentcosign/receipt.js">
+    <link rel="modulepreload" href="../agentcosign/recorder.js">
+    <link rel="modulepreload" href="../agentcosign/replay-view.js">
+    <link rel="modulepreload" href="../agentcosign/ucp.js">
+    <link rel="modulepreload" href="../runtime/action-transport.js">
+    <link rel="modulepreload" href="../runtime/actions.js">
+    <link rel="modulepreload" href="../runtime/byok.js">
+    <link rel="modulepreload" href="../runtime/cruse-render.js">
+    <link rel="modulepreload" href="../runtime/cruse.js">
+    <link rel="modulepreload" href="../runtime/discovered-actions.js">
+    <link rel="modulepreload" href="../runtime/engine.js">
+    <link rel="modulepreload" href="../runtime/enter-key.js">
+    <link rel="modulepreload" href="../runtime/execution-stream.js">
+    <link rel="modulepreload" href="../runtime/form-actions.js">
+    <link rel="modulepreload" href="../runtime/generated/graph.gen.mjs">
+    <link rel="modulepreload" href="../runtime/generated/validation.gen.mjs">
+    <link rel="modulepreload" href="../runtime/hocon.js">
+    <link rel="modulepreload" href="../runtime/in-use-line.js">
+    <link rel="modulepreload" href="../runtime/index.js">
+    <link rel="modulepreload" href="../runtime/kernel.js">
+    <link rel="modulepreload" href="../runtime/llm.js">
+    <link rel="modulepreload" href="../runtime/mcp.js">
+    <link rel="modulepreload" href="../runtime/model.js">
+    <link rel="modulepreload" href="../runtime/openrouter-connect.js">
+    <link rel="modulepreload" href="../runtime/otari-connect.js">
+    <link rel="modulepreload" href="../runtime/provider-error.js">
+    <link rel="modulepreload" href="../runtime/provider-http-error.js">
+    <link rel="modulepreload" href="../runtime/remote.js">
+    <link rel="modulepreload" href="../runtime/runner.js">
+    <link rel="modulepreload" href="../runtime/sandbox.js">
+    <link rel="modulepreload" href="../runtime/trace.js">
+    <link rel="modulepreload" href="../runtime/trusted-types.js">
+    <link rel="modulepreload" href="../runtime/turn-control.js">
+    <link rel="modulepreload" href="../runtime/turn-status.js">
+    <link rel="modulepreload" href="../runtime/ui.js">
+    <link rel="modulepreload" href="../runtime/web-crypto.js">
+    <link rel="modulepreload" href="site-actions.js">
+    <!-- /preload -->
     <script type="module" src="shop.js"></script>
   </head>
   <body class="acs">
@@ -44,6 +84,7 @@
             <button class="primary" type="submit" id="send-button" disabled>Send the agent</button>
             <p id="send-status" class="muted" role="status">Connecting the agent…</p>
           </div>
+          <p id="example" class="muted fine" hidden>No shop to hand? <button type="button" id="use-example">Use the demo store</button> It is fictional, and it publishes the same kind of profile.</p>
           <p class="muted fine">Works with any shop that publishes a profile for buying agents at <code>/.well-known/ucp</code>, which Shopify shops do. Your browser calls the shop's own endpoint; the questions and answers stay on this page.</p>
         </form>
 

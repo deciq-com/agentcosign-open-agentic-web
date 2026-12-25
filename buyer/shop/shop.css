@@ -6,6 +6,7 @@
 #send input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .send-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .fine { font-size: 12px; }
+#example button { margin: 0 4px; }
 #report .rows > div { display: flex; gap: 12px; padding: 12px 16px; align-items: flex-start; }
 #report .rows > div + div { border-top: 1px solid var(--border); }
 #report .rows .main { flex: 1 1 260px; min-width: 0; display: grid; gap: 2px; }

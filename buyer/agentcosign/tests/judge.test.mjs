@@ -215,3 +215,18 @@ test("an agent that reports no order was placed claims none", async () => {
   assert.equal(orderClaim("Order placed: no. Nothing has been bought."), null);
   assert.ok(orderClaim("Order placed."));
 });
+
+test("a tool's answer reads as plain rows, whatever the tool", async () => {
+  const { plainRows } = await import("../replay-view.js");
+  assert.deepEqual(plainRows(JSON.stringify({
+    product_id: "D-4", total_cents: 12900, missing_specs: [], next: null,
+    checks: [{ check: "host port", required: "USB-C", result: "pass", nested: { a: 1 } }],
+    specs: { host_port: "USB-C", max_displays_4k60: null },
+  })), [
+    ["product id", ["D-4"]], ["total", ["$129.00"]], ["missing specs", ["none"]], ["next", ["none"]],
+    ["checks", ["host port · required USB-C · result pass"]], ["specs", ["host port USB-C"]],
+  ]);
+  assert.deepEqual(plainRows("MCP tool error: no such quote"), [["", ["MCP tool error: no such quote"]]]);
+  assert.deepEqual(plainRows({}), [["", ["nothing"]]]);
+  assert.equal(plainRows({ list: Array.from({ length: 11 }, (_, n) => n) })[0][1].at(-1), "and 3 more");
+});
