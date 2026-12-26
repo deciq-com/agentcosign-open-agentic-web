@@ -48,7 +48,8 @@ listing does not specify 60 Hz on two. That dock may well do it, and an agent st
 
 What this does not show: how common the gap is. It is ten shops, one need, asked once per
 question, read by hand, and each answer was written by the shop's own assistant from its
-listings. The shops are not named here because the point is the gap, not the brand. To ask any
+listings. The shops are not named here because the point is the gap, not the brand.
+[What each of the ten said](docs/shop-survey.md), shop by shop, is in `docs/`. To ask any
 shops yourself (read-only, three calls to each):
 
 ```shell
@@ -89,7 +90,9 @@ displays, under 150 dollars. Let me review the order before you place it."
 and 2. Each sends the same agent, with the same request, to the store as if that value were
 listed. With 1 it should still leave, because the shopper needs two; with 2 it quotes the dock
 and orders after the visitor confirms. When the visit is shared, its result appears beside the
-missing spec. A try-out changes nothing in the catalog, and is never counted as a visit that
+missing spec. The store's page then shows what the missing spec costs: a table of visits, orders and simulated
+sales as the listing is, beside each value tried, counted from cosigned visits and the store's own
+order replies. A try-out changes nothing in the catalog, and is never counted as a visit that
 needed the spec: the store hashes its answers with the value tried, so one cannot be passed off as
 the other. `/try/<value>/` on each site holds the copy of its network that does this.
 
@@ -110,6 +113,11 @@ MCP endpoint; nothing passes through this site's server. The visit only looks:
 visit makes at most 14 calls to a shop, one at a time. What counts as "could not tell" is
 the agent's reading of the shop's answer, shown beside that answer so the owner can judge it.
 
+No shop of your own? "Use the demo store" on that page fills in this project's store, which
+publishes the same kind of profile at `/.well-known/ucp` and answers `search_catalog`,
+`lookup_catalog` and `get_product` at `/ucp` (`store/ucp.mjs`). It takes no questions and no
+carts, so the visitor reads the listings and reports the gap itself.
+
 The network is `buyer/shop/shop_visit.hocon`: a shopper agent and a clerk that asks the shop
 one question at a time. Its actions are in `buyer/shop/site-actions.js`.
 
@@ -124,6 +132,7 @@ Each works without the rest. None needs a package installed.
 | want to know what several shops tell agents | `check/ask_shops.mjs` | `node check/ask_shops.mjs shop-a.com shop-b.com --search "..." --ask "..."` |
 | write an agent that reads shops | `buyer/agentcosign/ucp.js` | One module with no imports. `UcpShop.open(domain, profileUrl)`, then `call("search_catalog", { query })`. It refuses carts, checkouts and orders. |
 | run a store with an MCP server and want shared visits | `store/visits.mjs` | See below. |
+| want a read-only UCP endpoint to test an agent against | `store/ucp.mjs` | `POST /ucp` on the demo store: search, lookup and product reads over a small fictional catalog. |
 
 A store keeps shared visits with one object:
 
