@@ -2,6 +2,8 @@
 
 An entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/).
 
+[Watch the two-minute demo video](https://youtu.be/vRCOBftAPkw).
+
 When an AI agent shops for someone, the store never sees why the agent walked away. This
 project records a buying agent's visit to a store, tool call by tool call, and shows where it
 stopped and whether it was right to. The visitor can then share that record with the store,
