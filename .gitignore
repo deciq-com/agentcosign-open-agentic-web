@@ -30,7 +30,8 @@ __pycache__/
 /buyer/shop/agent-mcp.json
 /buyer/shop/bridge/
 /buyer/shop/.well-known/
-/store/bridge/
 /buyer/bridge/
 /store/try/
+/store/bridge/action-bridge.html
+/store/bridge/agent-manifest.json
 /buyer/try/

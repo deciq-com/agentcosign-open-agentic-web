@@ -27,7 +27,13 @@
     "deny_origins": [],
     "note": "Calls only this store's own MCP server."
   },
-  "effects": { "irreversible": ["mcp_confirm_demo_order"] },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["get_store_catalog"]
+  },
+  "effects": { "read": ["website_get_store_catalog"], "irreversible": ["mcp_confirm_demo_order"] },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
     "network": "dock_store",

@@ -36,14 +36,27 @@ const storeOrigin = originOption("--store-origin", "http://127.0.0.1:8801");
 const buyerOrigin = originOption("--buyer-origin", "http://localhost:8802");
 
 // STORE_BASE is where the store's network and tools are read from: its origin, or a try-out below it.
-async function fill(template, out, storeBase) {
+async function fill(template, out, storeBase, edit = (text) => text) {
   const text = await readFile(template, "utf8");
-  await writeFile(out, text.replaceAll("{{STORE_ORIGIN}}", storeOrigin).replaceAll("{{STORE_BASE}}", storeBase));
+  await writeFile(out, edit(text.replaceAll("{{STORE_ORIGIN}}", storeOrigin).replaceAll("{{STORE_BASE}}", storeBase)));
 }
 
+// A store try-out shares no read: its folder has no runtime for a bridge page, and the read
+// would list the store's real specs, not the value being tried.
+const withoutSharedRead = {
+  hocon: (text) => text.replace(/^.*website_get_store_catalog.*\n/gm, ""),
+  manifest: (text) => {
+    const manifest = JSON.parse(text);
+    delete manifest.actions;
+    delete manifest.effects.read;
+    return JSON.stringify(manifest, null, 2) + "\n";
+  },
+};
+
 async function buildNetwork(site, out, network, storeBase) {
-  await fill(path.join(site, `${network}.hocon.template`), path.join(out, `${network}.hocon`), storeBase);
-  await fill(path.join(site, "agent-manifest.template.json"), path.join(out, "agent-manifest.json"), storeBase);
+  const edits = site.endsWith(`${path.sep}store`) && out !== site ? withoutSharedRead : {};
+  await fill(path.join(site, `${network}.hocon.template`), path.join(out, `${network}.hocon`), storeBase, edits.hocon);
+  await fill(path.join(site, "agent-manifest.template.json"), path.join(out, "agent-manifest.json"), storeBase, edits.manifest);
   execFileSync(process.execPath, [
     path.join(VENDOR, "scripts", "build_network.mjs"), path.join(out, `${network}.hocon`),
     "--manifest", path.join(out, "agent-manifest.json"), "--runtime", path.join(site, "runtime"),
