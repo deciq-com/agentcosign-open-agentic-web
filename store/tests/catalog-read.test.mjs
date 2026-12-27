@@ -47,3 +47,10 @@ test("the read returns the products the page lists, and says when it cannot", as
   globalThis.fetch.mock.mockImplementation(async () => new Response("", { status: 503 }));
   assert.deepEqual(await bridge.execute({}), { ok: false, reason: "The store could not load its products. Try again later." });
 });
+
+test("the network publishes what the store cannot do, where every agent's rules come from", async () => {
+  const hocon = await readFile(new URL("../dock_store.hocon.template", import.meta.url), "utf8");
+  const rules = hocon.match(/"grounding_rules": """([\s\S]*?)"""/)[1];
+  assert.match(rules, /cannot take payment, ship anything or change a listing/);
+  assert.match(hocon, /^\{grounding_rules\}$/m);
+});

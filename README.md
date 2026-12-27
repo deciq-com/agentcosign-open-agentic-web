@@ -12,6 +12,8 @@ which shows the merchant which missing spec stopped buying agents. It has four p
 - **A demo store** that publishes an agent network and four tools: search the range, check a
   product against the shopper's laptop and displays, quote an order, and place a simulated
   order. Its products live in a Shopify development store. Every product is fictional.
+  It also shares one read with every agent site through its action bridge,
+  `get_store_catalog`: the range as its page lists it (`store/bridge/bridge-actions.js`).
 - **A buyer site** on another origin, whose agent finds the store's network and calls its
   tools in the visitor's browser, after the visitor agrees.
 - **A recorder and replay** that any site on the reference runtime can add without changing
